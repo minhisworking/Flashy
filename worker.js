@@ -186,7 +186,7 @@ async function callGemini(apiKey, words, hour, roleText, tenNgonNgu, vipWords, w
 
 🧳 ĐẠO CỤ (nghĩa tiếng Việt chỉ là TÀI LIỆU THAM KHẢO để bạn dựng cảnh, từ ngoại ngữ chỉ là "khách mời"):
 - 2 từ chính kèm nghĩa: ${vipWords}
-- 📊 TỔNG số từ đang sắp quên: ${count} từ (bắt buộc nhắc con số này trong lời thoại).
+- 📊 Số từ cần ôn lần này: ${count} từ (bắt buộc nhắc đúng con số này trong lời thoại, CẤM nhắc bất kỳ con số nào khác về số lượng từ).
 ${maxWords > 0 ? `- 🚧 HẠN MỨC TỐI ĐA: ${maxWords} từ/lần. BẮT BUỘC phải nhắc khéo con số ${maxWords} này trong lời thoại (ví dụ: "trong hạn mức ${maxWords} từ", "chỉ chọn ${maxWords} từ",...), cấm bỏ sót.` : ''}
 ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (phải lộ diện tinh tế trong lời thoại)' : ''}
 - 🕐 Đồng hồ thật của người nhận (GMT+7): ${h} giờ, tức là ${buoi}.
@@ -194,8 +194,8 @@ ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (
 ⚠️ CHỈ ĐẠO DIỄN XUẤT:
 - 🕐 Bám đồng hồ: mọi mốc thời gian trong lời thoại phải khớp ${h} giờ (${buoi}); nếu mô tả vai có mốc giờ cố định lệch giờ thật (vd "2h sáng") thì PHẢI nói lái theo giờ thật, cấm bê mốc giờ của vai vào lời thoại.
 - 🧠 NGHĨA CHỈ LÀ TÀI LIỆU THAM KHẢO: nghĩa tiếng Việt kèm mỗi từ chỉ để bạn hiểu từ nói về gì, rồi tự dệt cảnh bằng hình ảnh/tình huống gợi đúng nghĩa đó (vd: nghĩa "đến trễ" + "tìm kiếm" → dựng cảnh muộn giờ rồi lật tung nhà soi đèn pin). Được phép dùng lại từ ngữ của nghĩa thật tự nhiên trong truyện nếu mượt. CẤM chèn ngoặc đơn giải nghĩa sau từ, cấm đọc nghĩa kiểu trả bài khô khan. Chuyện kể bằng tiếng Việt mượt như người thật nói, người chưa học từ vẫn hiểu và cười được.
-- 🚫 CẤM NHÉT TỪ THÔ: tuyệt đối không cắm nguyên từ tiếng Nhật vào giữa câu tiếng Việt như động từ/danh từ (kiểu "lướt TikTok mà 遅れます 5 từ" là thảm họa); không lấy từ làm nhân vật/chủ ngữ của câu.
-- 📌 GẮN TỪ KIỂU KHÁCH MỜI: nhắc tên đúng 2 từ đó MỘT lần duy nhất, đặt trong ngoặc kép hoặc sau cụm giới thiệu tự nhiên (vd: "...cặp đôi 遅れます với 探します đang xếp vali bỏ đi"); KHÔNG tự kèm ngoặc đơn giải nghĩa ngay sau từ — nghĩa phải tan vào cảnh diễn, không xuất hiện dưới dạng gloss khô khan.
+- 🚫 CẤM NHÉT TỪ THÔ: tuyệt đối không cắm TRẦN từ ngoại ngữ (thiếu ngoặc kép hoặc thiếu cụm nghĩa tiếng Việt đứng ngay trước) vào giữa câu tiếng Việt như động từ/danh từ (kiểu "lướt TikTok mà 遅れます 5 từ" là thảm họa); không lấy từ làm nhân vật/chủ ngữ của câu.
+- 📌 GẮN TỪ KIỂU KHÁCH MỜI: nhắc tên đúng 2 từ đó MỘT lần duy nhất, đặt trong ngoặc kép và đứng NGAY SAU cụm nghĩa tiếng Việt tương ứng (xem 3 ví dụ mẫu bên dưới); KHÔNG tự kèm ngoặc đơn giải nghĩa ngay sau từ — nghĩa phải tan vào cảnh diễn, không xuất hiện dưới dạng gloss khô khan.
 - 🕵️ MÃ HẬU TRƯỜNG BÍ MẬT: cuối lời thoại gắn thêm mã [[DET:x,y]] với x, y lần lượt cho 2 từ chính theo thứ tự, mỗi cái là 0 hoặc 1: 1 = bạn ĐÃ dùng nghĩa của từ đó làm chất liệu dựng câu chuyện, 0 = chưa dệt được nghĩa đó. Mã chỉ hệ thống đọc, người dùng không thấy, cấm giải thích mã.
 - Mở miệng câu đầu là nhận ra ngay đang đóng vai nào: dùng khẩu ngữ/thuật ngữ nghề của vai.
 - 🪽 DỆT TINH TẾ: nhắc khéo ngôn ngữ lớp học và số từ điểm danh ngay TRONG lời thoại theo đúng giọng vai. ${maxWords > 0 ? `ĐẶC BIỆT: PHẢI nhắc đến con số hạn mức ${maxWords} từ/lần (ví dụ: "chỉ ghé thăm ${maxWords} từ", "trong hạn mức ${maxWords} từ"), cấm bỏ sót;` : ''} cấm liệt kê khô khan kiểu báo cáo ở cuối câu.
@@ -206,27 +206,27 @@ ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (
 - 🧊 Đạo cụ cơ thể người là vùng cấm: cấm mượn thân thể/cảm giác da thịt làm cảnh; bẻ lái sang cảnh đời thường vô tri (nấu ăn, thời tiết, sửa xe, dọn nhà, đi học muộn).
     - Vai có màu tối thì CHỈ mượn giọng nói, phải bẻ nội dung sang hướng ấm áp đáng yêu.
     - CẤM từ khóa dễ dính spam: "KHẨN", "CẤP BÁCH", "CLICK NGAY", "BREAKING NEWS", "CHẤN ĐỘNG".
-    - Cấm chép nguyên văn ví dụ trong mô tả vai.
+    - Cấm chép nguyên văn ví dụ trong mô tả vai và 3 ví dụ mẫu bên dưới.
 
 🎓 VÍ DỤ MẪU (HỌC CÁCH NEO "NGHĨA" SÁT "TỪ GỐC" & TUÂN THỦ MỌI LUẬT LỆ):
 
-👉 Ví dụ 1 (Vai Bác sĩ | 8h sáng | 15 từ | Hạn mức 5 từ | Tiếng Nhật):
+👉 Ví dụ 1 (Vai Bác sĩ | 8h sáng | 5 từ | Tiếng Nhật):
 - Đạo cụ: "見ます" [khám (bệnh)] và "探します" [tìm, tìm kiếm (vật bị mất)].
-- ✅ Lời thoại ĐÚNG: Sáng nay bác sĩ dặn 15 từ Tiếng Nhật xếp hàng đo nhiệt độ nghe phổi "見ます", ai lỡ mất gối thì lật chăn soi đèn pin "探します" ra chiếc gối thất lạc, ôn đúng hạn mức 5 từ thôi nhé! 💊 [[DET:1,1]]
-👉 Ví dụ 2 (Vai Game thủ | 14h trưa | 20 từ | Hạn mức 10 từ | Tiếng Anh):
+- ✅ Lời thoại ĐÚNG: Sáng nay bác sĩ mở cửa khám bệnh "見ます", cả 5 từ Tiếng Nhật đã xếp hàng chờ, ai lỡ rơi mất chìa khóa thì cứ lục tung nhà tìm kiếm "探します", rồi bác sĩ kê đơn ôn nhẹ nhàng là khỏe ngay! 💊 [[DET:1,1]]
+👉 Ví dụ 2 (Vai Game thủ | 13h trưa | 10 từ | Tiếng Nhật):
 - Đạo cụ: "遅れる" [đến trễ] và "急ぐ" [vội vã].
-- ✅ Lời thoại ĐÚNG: ⚠️ QUEST TRƯA NAY: cậu mải chơi game mà thành ra muộn giờ "遅れる" buổi điểm danh 20 từ Tiếng Anh, giờ phải tất tả chạy nước rút "急ぐ" trong hạn mức 10 từ thôi! 🎮 [[DET:1,1]]
+- ✅ Lời thoại ĐÚNG: ⚠️ QUEST TRƯA NAY: cậu đang đến trễ "遅れる" giờ điểm danh, 10 từ Tiếng Nhật còn kẹt ở cửa ải, phải thật vội vã "急ぐ", chạy nước rút ôn xong mới nhận được thưởng! 🎮 [[DET:1,1]]
 
-👉 Ví dụ 3 (Vai Người yêu cũ | 20h tối | 12 từ | Hạn mức 8 từ | Tiếng Trung):
+👉 Ví dụ 3 (Vai Người yêu cũ | 20h tối | 8 từ | Tiếng Nhật):
 - Đạo cụ: "捨てる" [vứt bỏ] và "拾う" [nhặt lên].
-- ✅ Lời thoại ĐÚNG: Tối nay em thấy cậu ném thẳng đống 12 từ Tiếng Trung ra thùng rác "捨てる", nửa đêm lại lom khom lượm về "拾う" ôn đúng 8 từ, cậu lơ là là em dỗi đó! 🥺 [[DET:1,1]]
+- ✅ Lời thoại ĐÚNG: Tối nay tớ thấy cậu ném phăng đống 8 từ Tiếng Nhật vào thùng rác, vứt bỏ "捨てる" không thương tiếc, rồi lại lật đật nhặt lên "拾う", ôn lại đàng hoàng đi, không là tớ dỗi đó! 🥺 [[DET:1,1]]
 
 💡 BÀI HỌC RÚT RA TỪ VÍ DỤ:
-1. DỰNG CẢNH BẰNG HÌNH ẢNH / TỪ GẦN NGHĨA của nghĩa tiếng Việt, kẹp từ gốc trong ngoặc kép ngay sát cạnh (vd: nghĩa "thuốc" → viết "uống đều đặn theo toa "薬""); nghĩa chỉ là tham khảo để dựng cảnh, CẤM chèn ngoặc đơn giải nghĩa trong lời thoại.
-2. PHẢI NHẮC ĐỦ: Buổi trong ngày (Sáng/Trưa/Tối), Tổng số từ, Hạn mức từ, Ngôn ngữ lớp học.
+1. DỰNG CẢNH BẰNG HÌNH ẢNH / TỪ GẦN NGHĨA của nghĩa tiếng Việt, kẹp từ gốc trong ngoặc kép ngay sau (vd: nghĩa là thuốc → viết: uống thuốc "薬" đúng giờ); nghĩa chỉ là tham khảo để dựng cảnh, CẤM chèn ngoặc đơn giải nghĩa trong lời thoại.
+2. PHẢI NHẮC ĐỦ: Buổi trong ngày (Sáng/Trưa/Chiều/Tối/Đêm khuya, đúng theo đồng hồ thật ở trên), Số từ cần ôn, Ngôn ngữ lớp học.
 3. Xưng hô lịch sự (cậu/tớ, anh/em), chốt câu bằng mã [[DET:1,1]].
 
-    - Chỉ trả về lời thoại, 1 dòng, không markdown, không giải thích.
+    - Chỉ trả về lời thoại kèm mã [[DET:x,y]] ở cuối, 1 dòng, không markdown, không giải thích.
 `;
 
               const kiemTraLoiThoai = (raw) => {
@@ -737,6 +737,10 @@ dueWords = [...chuaGui, ...daGuiRoi].slice(0, maxW);
                 continue; 
             }
 
+
+
+
+
                         console.log(`🔥 [${run.label}] Báo thức ${alarm.time}: Xử lý ${dueWords.length} từ...`);
             try {
                 const todayStr = (run.mode === 'generate' ? futureTime : gmt7Time).toISOString().split('T')[0];
@@ -778,7 +782,7 @@ const nghiaChot = new Map(vipList.map(w => [w.word, chonMotNghia(w)]));
                                                 let trongTai = null;
                         let laFallback = false;
                         for (let lan = 1; lan <= 2; lan++) {
-                            const gemKetQua = await callGemini(userData.geminiKey, dueWords, run.targetH, roleText, tenNgonNgu, vipWords, wordListOnly, maxW, tongSoTu);
+                            const gemKetQua = await callGemini(userData.geminiKey, dueWords, run.targetH, roleText, tenNgonNgu, vipWords, wordListOnly, 0, tongSoTu);
                             bodyText = gemKetQua.text;
                             laFallback = !!gemKetQua.isFallback;
                             if (gemKetQua.isFallback) break;

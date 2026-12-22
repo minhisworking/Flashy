@@ -722,7 +722,7 @@ return nr > 0 && nr <= Date.now() + 86400000;
             }
 
             // Cắt giới hạn số từ (maxWords)
-            const tongSoTu = dueWords.length;   // 🆕 tổng từ sắp quên TRƯỚC khi cắt theo hạn mức
+            
 
             const maxW = alarm.maxWords ? parseInt(alarm.maxWords) : 0;
             if (maxW > 0 && dueWords.length > maxW) {
@@ -780,11 +780,11 @@ const nghiaChot = new Map(vipList.map(w => [w.word, chonMotNghia(w)]));
                         // Lưu ý: Truyền run.targetH để AI biết đang nói về buổi sáng/trưa/chiều của giờ báo thức
                                                 // 🪞 MIRROR: lượt 1 viết noti → lượt 2 trọng tài kiểm tra; chưa ổn thì viết lại, tối đa 2 lượt
                                                 let trongTai = null;
-                        let laFallback = false;
+                        
                         for (let lan = 1; lan <= 2; lan++) {
-                            const gemKetQua = await callGemini(userData.geminiKey, dueWords, run.targetH, roleText, tenNgonNgu, vipWords, wordListOnly, 0, tongSoTu);
+                            const gemKetQua = await callGemini(userData.geminiKey, dueWords, run.targetH, roleText, tenNgonNgu, vipWords, wordListOnly, 0, dueWords.length);
                             bodyText = gemKetQua.text;
-                            laFallback = !!gemKetQua.isFallback;
+                            
                             if (gemKetQua.isFallback) break;
                             trongTai = await kiemTraDet(userData.geminiKey, bodyText, vipList, nghiaChot);
                             if (trongTai === null) {
@@ -798,15 +798,7 @@ const nghiaChot = new Map(vipList.map(w => [w.word, chonMotNghia(w)]));
                             console.warn(`🪞 [Mirror] lượt ${lan} chưa ổn (phán: ${JSON.stringify(trongTai)}), viết lại...`);
                         }
 
-                        // 🧩 Chỉ vá số thiếu khi AI viết; fallback đã tự đủ đồ, không nối đuôi báo cáo
-                        if (!laFallback) {
-                            const thieu = [];
-                            if (!bodyText.includes(String(tongSoTu))) thieu.push(`📊 ${tongSoTu} từ`);
-                            if (maxW > 0 && maxW < tongSoTu && !bodyText.includes(String(maxW))) thieu.push(`🚧 Hạn mức ${maxW} từ`);
-                            vipList.forEach(w => { if (!bodyText.includes(w.word)) thieu.push(`"${w.word}"`); });
-                            if (tenNgonNgu && !bodyText.toLowerCase().includes(tenNgonNgu.toLowerCase())) thieu.push(`🌐 ${tenNgonNgu}`);
-                            if (thieu.length > 0) bodyText += ' · ' + thieu.join(' · ');
-                        }
+                       
                     }
                     userData.lastRoleIndex = roleIndex;
                     userData.notifiedWords = [...newHistory, ...vipList.map(w => w.word)].slice(-2000);

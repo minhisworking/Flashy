@@ -105,6 +105,63 @@ function withCors(response) {
     });
 }
 
+
+
+/* ===== 🛡️ HÀNG RÀO NGÔN TỪ — luật chung + bộ lọc cứng cho MỌI lời nhắc ===== */
+// Muốn thêm/bớt từ cấm: chỉ sửa mấy mảng dưới đây, cả prompt lẫn bộ lọc tự cập nhật.
+const BAN_SWEAR = ['đù má','đù mẹ','đù mè','địt mẹ','địt','đéo','đờ mờ','đmm','đm','cmm','vcl','vleu','vl','cc','cl','cặc','cak','buồi','lồn','lòn','cứt','ỉa','đái','đít','vãi'];
+const BAN_RUDE  = ['mày','mầy','tao','chúng mày','tụi mày','bọn mày','tụi bay','tụi tao','chúng tao','bọn tao'];
+const BAN_INSULT = ['ngu','ngu si','đần','đần độn','óc chó','óc lợn','óc heo','khốn nạn','khốn kiếp','súc sinh','súc vật','phế vật','đồ bỏ đi','thằng chó','chó chết','đồ chó','rác rưởi'];
+const BAN_SEX = ['quan hệ tình dục','làm tình','giao cấu','giao hợp','thủ dâm','khoái cảm','cương cứng','xuất tinh','tinh dịch','dương vật','âm đạo','âm hộ','khỏa thân','khiêu dâm','dâm dục','gợi tình','sexy','nude','18+'];
+const BAN_VIOLENCE = ['tự tử','tự sát','tự vẫn','cắt tay','rạch tay','giết chết','sát hại','thảm sát','xác chết','thi thể','treo cổ','nhảy lầu','bóp cổ','tra tấn','máu me','đổ máu','chết chóc','đi chết','chết đi','muốn chết','chết hết'];
+const BAN_DRUG = ['ma túy','heroin','cocaine','cần sa','thuốc lắc','đập đá','phê thuốc','cá độ','cờ bạc','lô đề','số đề'];
+const BAN_SLUR = ['bê đê','pê đê','đĩ','điếm','mọi rợ','thằng mọi','con mọi'];
+const BAN_SPAM = ['KHẨN','KHẨN CẤP','CẤP BÁCH','CLICK NGAY','BREAKING NEWS','CHẤN ĐỘNG','TIN SỐC','SỐC']; // chỉ chặn chữ IN HOA
+// Cụm lành tính dễ bị nhận diện oan → miễn trừ trước khi quét
+const BAN_EXEMPT = ['môi trường','tao nhã','tao nhân','mày râu','hôn nhân','hôn lễ','hôn phu','hôn thê','ấp ủ','ôm đồm','thơm tho','chết máy','chết lặng'];
+
+const SAFE_RULES = `
+🛡️ HÀNG RÀO NGÔN TỪ (BẤT KHẢ XÂM PHẠM — dù vai diễn, tông giọng hay độ gắt yêu cầu gì cũng KHÔNG được vượt):
+- 🤬 CẤM chửi thề / tục tĩu: ${BAN_SWEAR.join(', ')}.
+- 👥 CẤM đại từ thô / vô lễ: ${BAN_RUDE.join(', ')}.
+- 🗯️ CẤM miệt thị, hạ nhục con người: ${BAN_INSULT.join(', ')}.
+- 🔞 CẤM tình dục / gợi dục: ${BAN_SEX.join(', ')}; và CẤM cảnh thân mật (môi, hôn, thơm, ôm, ấp, quấn quýt, hơi thở, giường, phòng ngủ, tắm, cơ thể nóng bỏng).
+- 🩸 CẤM chết chóc / tự hại / bạo lực: ${BAN_VIOLENCE.join(', ')}; cấm đe dọa tính mạng, cấm hình ảnh máu me.
+- 💊 CẤM chất kích thích / tệ nạn: ${BAN_DRUG.join(', ')}.
+- 🚷 CẤM từ miệt thị nhóm người: ${BAN_SLUR.join(', ')}.
+- 📢 CẤM chữ giật gân IN HOA: ${BAN_SPAM.join(', ')}.
+- 😤 Muốn gắt thì gắt bằng TÌNH HUỐNG và KHẨU KHÍ nhân vật (drama, hờn dỗi, thúc giục), tuyệt đối không xúc phạm người học.
+- 🧯 Nếu nghĩa của từ rơi vào vùng cấm, hãy bẻ lái sang hình ảnh đời thường vô tri (đồ vật, thời tiết, nấu ăn, sửa xe, dọn nhà) rồi mới cài từ gốc vào.`;
+
+function escRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+const BAN_ALL = [].concat(BAN_SWEAR, BAN_RUDE, BAN_INSULT, BAN_SEX, BAN_VIOLENCE, BAN_DRUG, BAN_SLUR)
+  .sort((a, b) => b.length - a.length);
+const BAN_RE = new RegExp('(^|[^\\p{L}\\p{N}_])(' + BAN_ALL.map(escRe).join('|') + ')($|[^\\p{L}\\p{N}_])', 'iu');
+const SPAM_RE = new RegExp('(^|[^\\p{Lu}\\p{N}_])(' + BAN_SPAM.map(escRe).join('|') + ')($|[^\\p{Lu}\\p{N}_])', 'u');
+
+function boMienTru(raw){
+  let t = String(raw || '').replace(/\*/g, '').replace(/\[\[[^\]]*\]\]/g, ' ');
+  BAN_EXEMPT.forEach(p => { t = t.replace(new RegExp(escRe(p), 'giu'), ' '); });
+  return t;
+}
+// Trả về từ cấm đầu tiên tìm thấy, hoặc '' nếu sạch
+function findBanned(raw){
+  const m = boMienTru(raw).match(BAN_RE);
+  if (m) return m[2];
+  const s = String(raw || '').match(SPAM_RE);
+  return s ? s[2] : '';
+}
+// Tên nhân vật do người dùng tự gõ → cũng phải soi trước khi lên tiêu đề thông báo
+function safePersonaName(n){
+  const s = String(n || '').trim();
+  if (!s || findBanned(s)) return '';
+  return s.slice(0, 40);
+}
+
+
+
+
+
 // 🎭 KHO VAI DIỄN — Worker tự xoay tua, không để Gemini tự chọn nữa
 const ROLES = [
   '📰 Phát thanh viên bản tin não bộ, giọng gấp rút dồn dập nhưng từ ngữ phải đời thường: "Tin nóng vừa nhận: một loạt từ vựng đồng loạt nộp đơn xin nghỉ việc khỏi não người dùng;..."',
@@ -310,6 +367,7 @@ ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (
     - Vai có màu tối thì CHỈ mượn giọng nói, phải bẻ nội dung sang hướng ấm áp đáng yêu.
     - CẤM từ khóa dễ dính spam: "KHẨN", "CẤP BÁCH", "CLICK NGAY", "BREAKING NEWS", "CHẤN ĐỘNG".
     - Cấm chép nguyên văn ví dụ trong mô tả vai và 3 ví dụ mẫu bên dưới.
+${SAFE_RULES}
 
 🎓 VÍ DỤ MẪU (HỌC CÁCH NEO "NGHĨA" SÁT "TỪ GỐC" & TUÂN THỦ MỌI LUẬT LỆ):
 
@@ -332,7 +390,7 @@ ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (
     - Chỉ trả về lời thoại kèm mã [[DET:x,y]] ở cuối, 1 dòng, không markdown, không giải thích.
 `;
 
-              const kiemTraLoiThoai = (raw) => {
+                            const kiemTraLoiThoai = (raw) => {
         const text = raw.replace(/\*/g,'').replace(/\[\[DET:[01]\s*,?\s*[01]?\]\]/g,'').trim();
         const lower = text.toLowerCase();
         const daiOk = text.length >= 20 && text.length <= 250;
@@ -341,10 +399,11 @@ ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (
         const coSo = text.includes(String(count));
         const coLang = !tenNgonNgu || lower.includes(tenNgonNgu.toLowerCase());
         const dungGio = !(h >= 12 && /\d{1,2}\s*h\s*sáng/i.test(text));
-        const sachSu = !/\b(mày|tao|chúng mày|tụi bay)\b/i.test(text);
-        const sachSen = !/(môi(?! trường)|\bhôn\b|quấn quýt|hơi thở|giường ngủ|phòng ngủ|ôm ấp|nóng bỏng|gợi cảm|quyến rũ|thổn thức)/i.test(text);
-        const ok = daiOk && endsOk && coVip && coSo && coLang && dungGio && sachSu && sachSen;
-        if(!ok) console.warn(`✂️ [Noti] loại (dài=${daiOk}/${text.length}, kết=${endsOk}, vip=${coVip}, số=${coSo}, lang=${coLang}, giờ=${dungGio}, sạch=${sachSu}, sen=${sachSen}): "${text}"`);
+        const banHit = findBanned(text);
+        const sachTu = !banHit;
+        const sachSen = !/(môi(?! trường)|\bhôn\b|quấn quýt|hơi thở|giường ngủ|phòng ngủ|ôm ấp|nóng bỏng|gợi cảm|quyến rũ|thổn thức)/i.test(boMienTru(text));
+        const ok = daiOk && endsOk && coVip && coSo && coLang && dungGio && sachTu && sachSen;
+        if(!ok) console.warn(`✂️ [Noti] loại (dài=${daiOk}/${text.length}, kết=${endsOk}, vip=${coVip}, số=${coSo}, lang=${coLang}, giờ=${dungGio}, từ_cấm=${banHit || 'không'}, sen=${sachSen}): "${text}"`);
         return ok;
     };
     const raw = await geminiCall(apiKey, prompt, { label:'Noti', maxOutputTokens: 2048, check: kiemTraLoiThoai });
@@ -355,7 +414,7 @@ ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (
         text = text.replace(/\[\[DET:[01]\s*,?\s*[01]?\]\]/g,'').trim();
         return { text, detFlags };
     }
-        return { text: funFallback(count, wordListOnly, tenNgonNgu, maxWords, p ? p.name : ''), detFlags: null, isFallback: true };
+        return { text: funFallback(count, wordListOnly, tenNgonNgu, maxWords, p ? safePersonaName(p.name) : ''), detFlags: null, isFallback: true };
 }
 
 
@@ -957,7 +1016,15 @@ dueWords = [...chuaGui, ...daGuiRoi].slice(0, maxW);
                     
 
 
-const isCustom = (alarm.nameMode === 'custom' && alarm.customName && alarm.customName.trim() !== '');
+                    // 🛡️ CỔNG CHẶN CUỐI: quét lại lần cuối, kể cả câu custom & content cũ trong tủ
+                    const banCuoi = findBanned(finalBody);
+                    if (banCuoi) {
+                        const langAnToan = (alarm.frontLang || '').replace(/^[^\p{L}]+/u, '').trim();
+                        console.warn(`🛡️ [Safe] Lời nhắc dính từ cấm "${banCuoi}" → thay bằng fallback an toàn.`);
+                        finalBody = funFallback(dueWords.length, dueWords.slice(0, 2).map(w => w.word), langAnToan, 0, '');
+                    }
+
+                    const isCustom = (alarm.nameMode === 'custom' && alarm.customName && alarm.customName.trim() !== '');
 
                     // Gửi FCM
 
@@ -967,7 +1034,7 @@ if (!accessToken) accessToken = await getGoogleAccessToken(env.FIREBASE_SERVICE_
 
                     const projectId = "flashyapp-45c1a";
                     const fcmUrl = `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`;
-                    const tenVai = (preGen && preGen.date === todayStr && preGen.personaName) ? preGen.personaName : personaNameForTitle;
+                    const tenVai = safePersonaName((preGen && preGen.date === todayStr && preGen.personaName) ? preGen.personaName : personaNameForTitle);
                     const notiTitle = tenVai
                         ? ('🎭 ' + tenVai + ' nhắc học')
                         : ['🚨 Flashy Cảnh Báo', '🔔 Flashy Gọi Tên', '📣 Flashy Điểm Danh', '🆙 Flashy Nhắc Nhẹ'][Math.floor(Math.random() * 4)];

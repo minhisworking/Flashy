@@ -153,7 +153,10 @@ function findBanned(raw){
 }
 // Tên nhân vật do người dùng tự gõ → cũng phải soi trước khi lên tiêu đề thông báo
 function safePersonaName(n){
-  const s = String(n || '').trim();
+  const s = String(n || '')
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu, '') // 🚫 lọc emoji/ký tự trang trí
+    .replace(/\s{2,}/g, ' ')
+    .trim();
   if (!s || findBanned(s)) return '';
   return s.slice(0, 40);
 }
@@ -1035,9 +1038,7 @@ if (!accessToken) accessToken = await getGoogleAccessToken(env.FIREBASE_SERVICE_
                     const projectId = "flashyapp-45c1a";
                     const fcmUrl = `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`;
                     const tenVai = safePersonaName((preGen && preGen.date === todayStr && preGen.personaName) ? preGen.personaName : personaNameForTitle);
-                    const notiTitle = tenVai
-                        ? ('🎭 ' + tenVai + ' nhắc học')
-                        : ['🚨 Flashy Cảnh Báo', '🔔 Flashy Gọi Tên', '📣 Flashy Điểm Danh', '🆙 Flashy Nhắc Nhẹ'][Math.floor(Math.random() * 4)];
+                                        const notiTitle = (tenVai || 'Flashy') + ' đã gửi cho bạn 1 tin nhắn';
 
 for (const tokenHienTai of dsToken) {
 

@@ -5164,6 +5164,7 @@ disp.value = notiMultiLabel(cur);
 disp.dataset.id = cur;
 const dd = $('noti-multi-dd');
 if(dd && dd.style.display === 'block') notiRenderMultiList();
+if(typeof notiPersonaRageRefresh === 'function') notiPersonaRageRefresh();
 }
 function notiPickMulti(id){
 const hid = $('noti-multiverse');
@@ -13140,9 +13141,9 @@ HELP_DATA.push(
 {id:'alarm.scope', title:'🌌 Chọn nhiều Multiverse + giới hạn từ', k:'chon nhieu multiverse gioi han so tu nhac', b:`
 <p>Trong màn sửa báo thức, ô <b>🌌 Chọn Multiverse để nhắc học</b> cho phép tick nhiều bộ hoặc cả 📁 nhóm.</p>
 <p>Ô <b>🔢 Số lượng từ tối đa</b>: giới hạn số từ nhắc mỗi lần; để <b>0 = nhắc tất cả</b> từ sắp quên.</p>`},
-{id:'alarm.msg', title:'✨ Gemini tự soạn hoặc ✍️ tự điền', k:'gemini tu soan loi nhac tu dien custom key', b:`
-<ul class="hb-list"><li><b>✨ Nhờ Gemini</b>: AI tự viết lời nhắc vui theo số từ sắp quên (cần Gemini key).</li><li><b>✍️ Tự điền</b>: bạn tự viết câu nhắc cố định.</li></ul>
-<p>Không có key thì mục Gemini bị khóa, app tự chuyển sang Tự điền.</p>`},
+{id:'alarm.msg', title:'✨ Gemini nhập vai · 🔀 luân phiên · 😡 gắt leo thang', k:'gemini nhap vai nhan vat roleplay the gioi vu tru luan phien doi nhan vat gat leo thang bo be tu dien custom key', b:`
+<ul class="hb-list"><li><b>✨ Nhờ Gemini</b>: AI tự viết lời nhắc theo số từ sắp quên (cần Gemini key).</li><li><b>🎭 Nhập vai</b>: tên nhân vật + 🌍 vũ trụ/tác phẩm để đóng đúng vai, tránh trùng tên; thêm cách gọi bạn + tông giọng.</li><li><b>🔀 Luân phiên</b>: bấm <b>＋ Thêm vai vào đội</b> để gom tối đa 6 vai, bật công tắc → mỗi lần nhắc server random 1 vai cho đỡ nhàm.</li><li><b>😡 Gắt leo thang</b>: học đều thì nhân vật dịu dàng; bỏ bê càng lâu giọng càng gắt theo 5 cấp (0 → 1-2 → 3-4 → 5-6 → ≥7 ngày), vẫn đúng vai và không miệt thị.</li><li><b>🎲 Random</b> combo có sẵn · <b>🧪 Nghe thử</b> audition đúng vai + đúng cấp gắt trước khi lưu.</li><li><b>✍️ Tự điền</b>: bạn tự viết câu nhắc cố định.</li></ul>
+<p>Để trống tên nhân vật = Gemini nhắc mặc định như cũ. Không có key thì mục Gemini bị khóa, app tự chuyển sang Tự điền.</p>`},
 {id:'alarm.freq', title:'⏰ Giờ & 📅 tần suất', k:'gio tan suat hang ngay hang tuan chon thu', b:`
 <p>Đặt <b>giờ : phút</b> muốn nhận nhắc. Tần suất:</p>
 <ul class="hb-list"><li><b>Hàng ngày</b>: ngày nào cũng nhắc.</li><li><b>Hàng tuần</b>: tick các thứ muốn nhắc (T2…CN).</li></ul>`},
@@ -19362,7 +19363,7 @@ const _sc = $('scare-scope');
 if (_sc) _sc.textContent = scareScopeLabel(scareIds);
 const _cap = $('scare-cap');
 if (_cap) _cap.textContent = (atRiskWords.length < totalInScope)
-? ('Đang hiện ' + atRiskWords.length + '/' + totalInScope + ' từ đến hạn · chia đều cho các Multiverse, ưu tiên từ lâu chưa được nhắc')
+? ('Đang hiện ' + atRiskWords.length + '/' + totalInScope + ' từ đến hạn, ưu tiên từ lâu chưa được nhắc')
 : ('Đã hiện đủ ' + totalInScope + ' từ đến hạn trong phạm vi này');
   
 
@@ -19570,23 +19571,318 @@ toggleAlarmNameMode();
 }
 
 function toggleAlarmNameMode() {
-  const mode = document.querySelector('input[name="alarm-name-mode"]:checked').value;
-  const customInput = document.getElementById('noti-custom-name');
-  const geminiNote = document.getElementById('alarm-gemini-note');
-  const keyRow = document.getElementById('noti-ai-key-row');
-  const keyHelp = document.getElementById('noti-key-help');
-  if (mode === 'custom') {
-    customInput.style.display = 'block';
-    geminiNote.style.display = 'none';
-    if (keyRow) keyRow.style.display = 'none';
-    if (keyHelp) keyHelp.style.display = 'none';
-  } else {
-    customInput.style.display = 'none';
-    geminiNote.style.display = 'block';
-    if (keyRow) keyRow.style.display = 'flex';
-    if (keyHelp) keyHelp.style.display = 'block';
-  }
+const mode = document.querySelector('input[name="alarm-name-mode"]:checked').value;
+const customInput = document.getElementById('noti-custom-name');
+const geminiNote = document.getElementById('alarm-gemini-note');
+const keyRow = document.getElementById('noti-ai-key-row');
+const keyHelp = document.getElementById('noti-key-help');
+const personaBox = document.getElementById('alarm-persona-box');
+if (mode === 'custom') {
+customInput.style.display = 'block';
+geminiNote.style.display = 'none';
+if (keyRow) keyRow.style.display = 'none';
+if (keyHelp) keyHelp.style.display = 'none';
+if (personaBox) personaBox.style.display = 'none';
+} else {
+customInput.style.display = 'none';
+geminiNote.style.display = 'block';
+if (keyRow) keyRow.style.display = 'flex';
+if (keyHelp) keyHelp.style.display = 'block';
+if (personaBox) personaBox.style.display = 'block';
 }
+}
+
+
+
+/* ===== 🎭 GEMINI NHẬP VAI NHÂN VẬT ===== */
+const PERSONA_PRESETS = [
+{ name:'Gojo Satoru', world:'Jujutsu Kaisen (manga/anime)', call:'ngươi' },
+{ name:'Doraemon', world:'Doraemon (truyện tranh Nhật)', call:'cậu' },
+{ name:'Sherlock Holmes', world:'Truyện Sherlock Holmes (Arthur Conan Doyle)', call:'cậu bạn' },
+{ name:'Gandalf', world:'The Lord of the Rings (tiểu thuyết/phim)', call:'chàng trai trẻ' },
+{ name:'Tony Stark (Iron Man)', world:'Vũ trụ điện ảnh Marvel (MCU)', call:'nhóc' },
+{ name:'Hermione Granger', world:'Harry Potter (tiểu thuyết/phim)', call:'cậu' },
+{ name:'Levi Ackerman', world:'Attack on Titan (manga/anime)', call:'nhóc' },
+{ name:'Frieren', world:'Sousou no Frieren (manga/anime)', call:'cậu' },
+{ name:'Hu Tao', world:'Genshin Impact (game)', call:'khách quan' },
+{ name:'Monkey D. Luffy', world:'One Piece (manga/anime)', call:'đồng đội' },
+{ name:'Saitama', world:'One Punch Man (manga/anime)', call:'cậu' },
+{ name:'Thám tử Conan', world:'Thám tử lừng danh Conan (manga/anime)', call:'cậu' },
+{ name:'Deadpool', world:'Marvel (phim/truyện tranh)', call:'bạn hiền' },
+{ name:'Severus Snape', world:'Harry Potter (tiểu thuyết/phim)', call:'trò' }
+];
+const PERSONA_TONES = {
+gentle:'Dịu dàng, chữa lành, động viên nhẹ nhàng',
+funny:'Hài hước, lầy lội, chơi meme',
+strict:'Nghiêm khắc, kỷ luật, hối thúc mạnh',
+tsundere:'Tsundere: ngoài mặt cà khịa lạnh lùng nhưng bên trong rất quan tâm',
+savage:'Gắt cực mạnh, roast thẳng tay nhưng không xúc phạm nặng nề'
+};
+function notiPersonaFillDatalist(){
+const dl = document.getElementById('noti-persona-suggest');
+if(!dl || dl.childElementCount) return;
+dl.innerHTML = PERSONA_PRESETS.map(function(p){ return '<option value="'+esc(p.name)+'" label="'+esc(p.world)+'"></option>'; }).join('');
+}
+function notiPersonaAutoWorld(){
+const nameEl = document.getElementById('noti-persona-name');
+const worldEl = document.getElementById('noti-persona-world');
+if(!nameEl || !worldEl) return;
+const hit = PERSONA_PRESETS.find(function(p){ return p.name.toLowerCase() === nameEl.value.trim().toLowerCase(); });
+if(hit && !worldEl.value.trim()){
+worldEl.value = hit.world;
+const callEl = document.getElementById('noti-persona-call');
+if(callEl && !callEl.value.trim()) callEl.value = hit.call;
+if(typeof Sounds !== 'undefined') Sounds.ding();
+}
+}
+function notiPersonaRandom(){
+const p = PERSONA_PRESETS[Math.floor(Math.random() * PERSONA_PRESETS.length)];
+document.getElementById('noti-persona-name').value = p.name;
+document.getElementById('noti-persona-world').value = p.world;
+document.getElementById('noti-persona-call').value = p.call;
+const pv = document.getElementById('noti-persona-preview');
+if(pv){ pv.style.display = 'none'; pv.innerHTML = ''; }
+if(typeof Sounds !== 'undefined') Sounds.shuffle();
+}
+function notiPersonaFromForm(){
+return {
+personaName: cleanInvisible(document.getElementById('noti-persona-name').value),
+personaWorld: cleanInvisible(document.getElementById('noti-persona-world').value),
+personaCall: cleanInvisible(document.getElementById('noti-persona-call').value),
+personaTone: document.getElementById('noti-persona-tone').value,
+personaRotate: !!document.getElementById('noti-persona-rotate').checked,
+personaRage: !!document.getElementById('noti-persona-rage').checked,
+personaCast: personaCastDraft.slice()
+};
+}
+
+
+
+/* ===== 🔀 ĐỘI NHÂN VẬT + 😡 GẮT LEO THANG ===== */
+let personaCastDraft = [];
+const RAGE_LADDER = [
+{ icon:'🌱', name:'Êm ru', text:'Cấp 0 — HỌC ĐỀU: ấm áp, khen vì đang học đều đặn, nhắc nhẹ như thì thầm, không chê trách.' },
+{ icon:'🙂', name:'Nhắc khéo', text:'Cấp 1 — HƠI LƠ LÀ: thân thiện, hơi tiếc nuối, rủ quay lại ôn ngay hôm nay.' },
+{ icon:'😐', name:'Nghiêm mặt', text:'Cấp 2 — BẮT ĐẦU LƠ: giọng nghiêm hơn, nói rõ từ đang trôi mất, thúc giục dứt khoát.' },
+{ icon:'😤', name:'Cà khịa', text:'Cấp 3 — CÀ KHỊA: chê nhẹ hài hước đúng tính cách nhân vật, làm người học hơi nhột nhưng vẫn muốn học.' },
+{ icon:'🔥', name:'Báo động đỏ', text:'Cấp 4 — BÁO ĐỘNG ĐỎ: gắt cực mạnh, dramatic như cảnh cao trào của tác phẩm, ra lệnh quay lại học NGAY; vẫn không xúc phạm nặng, không miệt thị con người.' }
+];
+const RAGE_COLORS = ['#10b981','#84cc16','#f59e0b','#f97316','#ef4444'];
+const RAGE_STEPS = [0, 1, 3, 5, 7];
+function rageLevelOf(days){
+let lv = 0;
+for(let i = 0; i < RAGE_STEPS.length; i++){ if(days >= RAGE_STEPS[i]) lv = i; }
+return lv;
+}
+function notiRageCompute(multi){
+const ids = notiScopeIds(multi || 'all');
+const now = Date.now(), DAY = 86400000;
+let last = 0, overdue = 0, n = 0;
+(typeof vocab !== 'undefined' ? vocab : []).forEach(function(v){
+if(!v) return;
+if(ids !== null && !(ids.length ? ids.indexOf(v.multi) >= 0 : !v.multi)) return;
+n++;
+if(v.lastReview && v.lastReview > last) last = v.lastReview;
+if(v.nextReview && v.nextReview < now) overdue = Math.max(overdue, Math.floor((now - v.nextReview) / DAY));
+});
+const idle = last ? Math.floor((now - last) / DAY) : 0;
+const days = Math.max(idle, overdue);
+return { days: days, level: rageLevelOf(days), words: n };
+}
+function notiPersonaRageRefresh(){
+const info = document.getElementById('noti-persona-rage-info');
+const pips = document.getElementById('noti-persona-rage-pips');
+const cb = document.getElementById('noti-persona-rage');
+if(!info || !pips || !cb) return;
+const multiEl = document.getElementById('noti-multiverse');
+const st = notiRageCompute(multiEl ? multiEl.value : 'all');
+const cur = RAGE_LADDER[st.level];
+info.innerHTML = cb.checked
+? ('Đang bỏ bê <b style="color:var(--accent);">' + st.days + ' ngày</b> → giọng hiện tại: <b style="color:var(--accent);">' + cur.icon + ' ' + cur.name + '</b> (cấp ' + st.level + '/4)')
+: ('Đang tắt · bỏ bê <b>' + st.days + ' ngày</b> → nếu bật sẽ ở cấp ' + st.level + ' ' + cur.icon);
+pips.innerHTML = RAGE_LADDER.map(function(r, i){
+const active = cb.checked && i <= st.level;
+return '<span title="' + esc(r.name) + '" style="flex:1; height:6px; border-radius:999px; background:' + (active ? RAGE_COLORS[i] : 'var(--border)') + ';"></span>';
+}).join('');
+}
+function buildRageLine(level){
+const r = RAGE_LADDER[Math.max(0, Math.min(4, level || 0))];
+return '\n😡 CƯỜNG ĐỘ THEO NGÀY BỎ BÊ: ' + r.text + '\n- Cấp này OVERRIDE tông giọng đã chọn, nhưng PHẢI giữ đúng vai nhân vật.';
+}
+function personaTeamOf(a){
+a = a || {};
+const out = [];
+const push = function(p){
+if(!p) return;
+const nm = String(p.name || '').trim();
+if(!nm) return;
+const w = String(p.world || '').trim();
+if(out.some(function(x){ return x.name.toLowerCase() === nm.toLowerCase() && x.world.toLowerCase() === w.toLowerCase(); })) return;
+out.push({ name: nm, world: w, call: String(p.call || '').trim(), tone: p.tone || '' });
+};
+push({ name: a.personaName, world: a.personaWorld, call: a.personaCall, tone: a.personaTone });
+(Array.isArray(a.personaCast) ? a.personaCast : []).forEach(push);
+return out.slice(0, 6);
+}
+function personaBriefOf(p){
+return buildPersonaBrief({ personaName: p.name, personaWorld: p.world, personaCall: p.call, personaTone: p.tone });
+}
+function personaPayloadOf(a){
+a = a || {};
+const team = personaTeamOf(a);
+const briefs = team.map(personaBriefOf);
+const rage = !!a.personaRage;
+const st = notiRageCompute(a.multiverse);
+return {
+personaName: a.personaName || '',
+personaWorld: a.personaWorld || '',
+personaCall: a.personaCall || '',
+personaTone: a.personaTone || '',
+personaBrief: briefs[0] || '',
+personaRotate: !!a.personaRotate && briefs.length > 1,
+personaCast: (Array.isArray(a.personaCast) ? a.personaCast : []).slice(0, 6),
+personaBriefs: briefs,
+personaRage: rage,
+personaRageLadder: rage ? RAGE_LADDER.map(function(r){ return r.text; }) : [],
+personaRageRule: rage ? 'Đếm số ngày bỏ bê (ngày kể từ lần ôn gần nhất, hoặc số ngày quá hạn của từ trễ nhất) rồi chọn cấp: 0 ngày = cấp 0, 1-2 = cấp 1, 3-4 = cấp 2, 5-6 = cấp 3, >=7 = cấp 4. Nối personaRageLadder[cấp] vào sau brief đã chọn.' : '',
+personaRageLevel: st.level,
+personaRageDays: st.days
+};
+}
+function notiPersonaCastRender(){
+const box = document.getElementById('noti-persona-cast');
+if(!box) return;
+const rot = document.getElementById('noti-persona-rotate');
+if(!personaCastDraft.length){
+box.innerHTML = '<span style="font-size:11px; color:#64748b;">Chưa có vai nào trong đội — đang dùng vai ở ô trên.</span>';
+} else {
+box.innerHTML = personaCastDraft.map(function(p, i){
+return '<span style="display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:999px; font-size:12px; background:var(--bg); border:1px solid var(--accent); color:var(--accent);">🎭 ' + esc(p.name) + (p.world ? ' <span style="color:#94a3b8;">· ' + esc(p.world) + '</span>' : '') + '<button type="button" onclick="notiPersonaCastRemove(' + i + ')" title="Bỏ vai này" style="background:transparent; border:none; color:#ef4444; cursor:pointer; padding:0 2px; font-size:13px; line-height:1;">✕</button></span>';
+}).join('');
+}
+box.style.opacity = (rot && rot.checked) ? '1' : '.55';
+}
+function notiPersonaCastAdd(btn){
+const p = notiPersonaFromForm();
+if(!p.personaName){ showPopupNear(btn, '🚨 Điền tên nhân vật ở trên trước nha!', true); return; }
+const key = (p.personaName + '|' + p.personaWorld).toLowerCase();
+if(personaCastDraft.some(function(x){ return (x.name + '|' + (x.world || '')).toLowerCase() === key; })){
+showPopupNear(btn, '⚠️ Vai này đã có trong đội rồi!', true); return;
+}
+if(personaCastDraft.length >= 6){ showPopupNear(btn, '🚨 Đội tối đa 6 vai thôi sếp!', true); return; }
+personaCastDraft.push({ name: p.personaName, world: p.personaWorld, call: p.personaCall, tone: p.personaTone });
+document.getElementById('noti-persona-name').value = '';
+document.getElementById('noti-persona-world').value = '';
+document.getElementById('noti-persona-call').value = '';
+document.getElementById('noti-persona-tone').value = '';
+const rot = document.getElementById('noti-persona-rotate');
+if(rot) rot.checked = true;
+const pv = document.getElementById('noti-persona-preview');
+if(pv){ pv.style.display = 'none'; pv.innerHTML = ''; }
+notiPersonaCastRender();
+if(typeof Sounds !== 'undefined') Sounds.addRow();
+showPopupNear(btn, '✅ Đã thêm ' + p.personaName + ' vào đội!', false);
+document.getElementById('noti-persona-name').focus();
+}
+function notiPersonaCastRemove(i){
+personaCastDraft.splice(i, 1);
+notiPersonaCastRender();
+if(typeof Sounds !== 'undefined') Sounds.pop();
+}
+function alarmPersonaLabel(a){
+if(a.nameMode === 'custom' && a.customName) return a.customName;
+const team = personaTeamOf(a);
+if(!team.length) return '✨ Gemini tự soạn lời nhắc';
+const rage = a.personaRage ? ' 😡' : '';
+if(a.personaRotate && team.length > 1) return '🔀 ' + team.length + ' vai luân phiên: ' + team.map(function(t){ return t.name; }).join(', ') + rage;
+return '🎭 ' + team[0].name + (team[0].world ? ' · ' + team[0].world : '') + rage;
+}
+
+
+
+
+
+
+
+function buildPersonaBrief(a){
+const name = String(a.personaName || '').trim();
+if(!name) return '';
+const world = String(a.personaWorld || '').trim();
+const call = String(a.personaCall || '').trim();
+const tone = PERSONA_TONES[a.personaTone || ''] || '';
+let s = '🎭 NHẬP VAI BẮT BUỘC: Bạn CHÍNH LÀ nhân vật "' + name + '"' + (world ? ' trong tác phẩm/thế giới "' + world + '"' : '') + '.\n'
++ '- Nếu nhiều nhân vật trùng tên, chỉ dựa vào tác phẩm/thế giới đã cho để chọn ĐÚNG người, không lẫn sang phiên bản khác.\n'
++ '- Xưng hô, khẩu khí, từ vựng, catchphrase phải đúng tính cách nhân vật này; có thể cài 1 chi tiết/đạo cụ/câu thoại đặc trưng của tác phẩm nếu tự nhiên.\n';
+s += call ? ('- Luôn gọi người học là "' + call + '".\n') : '- Tự chọn cách gọi người học hợp với nhân vật.\n';
+if(tone) s += '- Tông giọng: ' + tone + '.\n';
+s += '- CẤM phá vai: không tự nhận là AI/Gemini, không giải thích mình đang đóng vai, không viết lời dẫn kiểu "với tư cách là...".\n'
++ '- Lời nhắc phải NGẮN (tối đa 2 câu, khoảng 220 ký tự), đúng vai, có tính thúc giục quay lại ôn từ.';
+return s;
+}
+function notiEditingPersonaPayload(){
+const pa = getAlarms().find(function(x){ return x.id === editingAlarmId; }) || {};
+return personaPayloadOf(pa);
+}
+async function notiPersonaPreview(btn){
+const box = document.getElementById('noti-persona-preview');
+const p = notiPersonaFromForm();
+const team = personaTeamOf(p);
+if(!team.length){
+box.style.display = 'block'; box.style.borderColor = '#ef4444';
+box.innerHTML = '🚨 Nhập tên nhân vật (hoặc 🎲 Random / ＋ thêm vai vào đội) trước đã sếp ơi!';
+return;
+}
+if(!localStorage.getItem('Flashy_ai_key')){
+box.style.display = 'block'; box.style.borderColor = '#ef4444';
+box.innerHTML = '🚨 Chưa có Gemini API Key — dán key vào ô 🔑 phía trên rồi thử lại nha!';
+return;
+}
+const multi = document.getElementById('noti-multiverse').value || 'all';
+const rotate = !!p.personaRotate && team.length > 1;
+const pick = rotate ? team[Math.floor(Math.random() * team.length)] : team[0];
+const st = notiRageCompute(multi);
+const rageOn = !!p.personaRage;
+btn.disabled = true;
+box.style.display = 'block'; box.style.borderColor = 'var(--accent)';
+box.innerHTML = '<span class="ai-spinner"></span> ' + esc(pick.name) + ' đang soạn lời nhắc' + (rageOn ? ' ở cấp ' + st.level + '/4' : '') + '...';
+try{
+const ids = notiScopeIds(multi);
+const now = Date.now();
+const pool = vocab.filter(function(v){
+if(!v || !v.nextReview || v.nextReview > now + 86400000) return false;
+if(ids === null) return true;
+return ids.length ? ids.indexOf(v.multi) >= 0 : !v.multi;
+});
+const n = pool.length || 3;
+const samples = (pool.length ? pool : vocab).slice(0, 3).map(function(v){ return v.word; }).join(', ');
+const prompt = personaBriefOf(pick) + (rageOn ? buildRageLine(st.level) : '')
++ '\n\nNHIỆM VỤ: Người học sắp quên ' + n + ' từ vựng' + (samples ? ' (ví dụ: ' + samples + ')' : '')
++ (rageOn ? ', đã bỏ bê ' + st.days + ' ngày' : '')
++ '. Viết ĐÚNG 1 lời nhắc quay lại ôn bài theo vai trên. Chỉ trả về lời nhắc, không tiêu đề, không ngoặc kép, không giải thích.';
+const g = await geminiText(prompt);
+const msg = String(g || '').trim().replace(/^["“”']+|["“”']+$/g, '');
+if(msg){
+const tags = (rotate ? '🔀 random 1/' + team.length + ' vai' : '')
++ (rageOn ? (rotate ? ' · ' : '') + RAGE_LADDER[st.level].icon + ' cấp ' + st.level + '/4 · bỏ bê ' + st.days + ' ngày' : '');
+box.innerHTML = '<div style="font-size:11px; color:var(--accent); font-weight:bold; margin-bottom:6px;">🎭 ' + esc(pick.name) + (pick.world ? ' · ' + esc(pick.world) : '') + '</div>'
++ (tags ? '<div style="font-size:10px; color:#94a3b8; margin-bottom:6px;">' + esc(tags) + '</div>' : '')
++ '<div style="white-space:pre-wrap;">' + esc(msg) + '</div>';
+if(typeof Sounds !== 'undefined') Sounds.aiDone();
+} else {
+box.style.borderColor = '#f59e0b';
+box.innerHTML = '😅 Gemini đang bận hoặc hết lượt. Thử lại sau vài giây nha!';
+}
+}catch(e){
+box.style.borderColor = '#ef4444';
+box.innerHTML = '⚠️ Lỗi khi nghe thử: ' + esc(e.message || e);
+}finally{ btn.disabled = false; }
+}
+
+
+
+
+
+
 
 // Hiển thị/ẩn ô chọn thứ trong tuần
 document.addEventListener('DOMContentLoaded', () => {
@@ -19606,7 +19902,9 @@ let editingAlarmId = null;
 let alarmEditMode = false;
 function getAlarms(){ try{ return JSON.parse(localStorage.getItem('Flashy_alarms')||'[]')||[]; }catch(e){ return []; } }
 function saveAlarms(arr){ localStorage.setItem('Flashy_alarms', JSON.stringify(arr)); }
-function createDefaultAlarm(){ return { id:'a_'+Date.now(), time:'08:00', frequency:'daily', days:[], nameMode:'gemini', customName:'', maxWords:10, multiverse:'all', enabled:false }; }
+function createDefaultAlarm(){ return { id:'a_'+Date.now(), time:'08:00', frequency:'daily', days:[], nameMode:'gemini', customName:'', personaName:'', personaWorld:'', personaCall:'', personaTone:'', personaRotate:false, personaCast:[], personaRage:false, maxWords:10, multiverse:'all', enabled:false }; }
+
+
 function migrateOldNoti(){
   if(localStorage.getItem('Flashy_alarms')!==null) return;
   const old=JSON.parse(localStorage.getItem('Flashy_alarm_settings')||'null');
@@ -19635,9 +19933,7 @@ function renderAlarmList(){
     let html='<div class="theme-row-main" onclick="openNotiSettingsForAlarm(\''+a.id+'\')">'
       +'<div class="theme-row-name" style="font-size:28px;'+(a.enabled?'':'opacity:.45;')+'">'+esc(a.time||'--:--')+'</div>'
       +'<div class="theme-row-dots" style="flex-wrap:wrap;row-gap:2px;"><span style="font-size:12px;color:#94a3b8;">'+esc(formatAlarmDays(a))+'</span><span style="font-size:12px;color:#94a3b8;">· '+esc(String(a.maxWords||0))+' từ</span><span style="font-size:12px;color:#94a3b8;">· 🌌 '+esc(multiNameWithFolder(a.multiverse||'all'))+'</span></div>'
-+'<div style="font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;'+(a.enabled?'':'opacity:.6;')+'">💬 '+esc((a.nameMode==='custom'&&a.customName)?a.customName:'✨ Gemini tự soạn lời nhắc')+'</div>'
-      +'</div>';
-    if(alarmEditMode) html+='<button class="theme-del-btn" title="Xóa báo thức" onclick="deleteAlarm(this,\''+a.id+'\')">🗑️</button>';
++'<div style="font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#94a3b8;'+(a.enabled?'':'opacity:.6;')+'">💬 '+esc(alarmPersonaLabel(a))+'</div>'+'</div>';    if(alarmEditMode) html+='<button class="theme-del-btn" title="Xóa báo thức" onclick="deleteAlarm(this,\''+a.id+'\')">🗑️</button>';
     html+='<label class="theme-switch"><input type="checkbox" '+(a.enabled?'checked':'')+' onchange="toggleAlarmEnabled(\''+a.id+'\', this.checked)"><span class="theme-slider"></span></label>';
     row.innerHTML=html;
     list.appendChild(row);
@@ -19713,8 +20009,9 @@ async function syncAlarmsToBackend() {
         .filter(v => v && v.word)
         .map(v => ({
             word: v.word,
-            nextReview: v.nextReview,
-            multi: v.multi || '',
+nextReview: v.nextReview,
+lastReview: v.lastReview || 0,
+multi: v.multi || '',
             definition: (v.definition || '').replace(/\[.*?\]/g, '').replace(/<[^>]*>/g, '').trim().slice(0, 300)
         }));
 
@@ -19728,14 +20025,7 @@ async function syncAlarmsToBackend() {
                 dueWords: dueWords,
                 geminiKey: geminiKey,
                 // 🔥 CHỈ GỬI MẢNG ALARMS, KHÔNG GỬI alarmSettings ĐỂ BACKEND TỰ GIỮ LẠI CÁI CŨ
-                alarms: getAlarms().map(a => {
-                    return Object.assign({}, a, {
-time: getAdjustedTime(a.time, 0),
-frontLang: notiFrontLangName(a.multiverse),
-multiverse: notiBackendMulti(a.multiverse),
-multiverses: notiScopeIds(a.multiverse)
-});
-                })
+                alarms: getAlarmsForBackend(),
             })
         });
        
@@ -19787,8 +20077,9 @@ async function syncAlarmsOnLoad() {
         .filter(v => v && v.word)
         .map(v => ({
             word: v.word,
-            nextReview: v.nextReview,
-            multi: v.multi || '',
+nextReview: v.nextReview,
+lastReview: v.lastReview || 0,
+multi: v.multi || '',
             definition: (v.definition || '').replace(/\[.*?\]/g, '').replace(/<[^>]*>/g, '').trim().slice(0, 300)
         }));
 
@@ -19801,14 +20092,7 @@ async function syncAlarmsOnLoad() {
                 fcmToken: fcmToken,
                 dueWords: dueWords,
                 geminiKey: geminiKey,
-                alarms: alarms.map(a => {
-                    return Object.assign({}, a, {
-time: getAdjustedTime(a.time, 0),
-frontLang: notiFrontLangName(a.multiverse),
-multiverse: notiBackendMulti(a.multiverse),
-multiverses: notiScopeIds(a.multiverse)
-});
-                })
+                alarms: getAlarmsForBackend(),
             })
         });
        
@@ -19864,7 +20148,18 @@ if (notiKeyInput) notiKeyInput.value = localStorage.getItem('Flashy_ai_key') || 
 
     document.querySelector(`input[name="alarm-name-mode"][value="${savedNameMode}"]`).checked = true;
     document.getElementById('noti-custom-name').value = savedCustomName;
-    refreshNotiNameMode();
+refreshNotiNameMode();
+notiPersonaFillDatalist();
+document.getElementById('noti-persona-name').value = alarm.personaName || '';
+document.getElementById('noti-persona-world').value = alarm.personaWorld || '';
+document.getElementById('noti-persona-call').value = alarm.personaCall || '';
+document.getElementById('noti-persona-tone').value = alarm.personaTone || '';
+personaCastDraft = (Array.isArray(alarm.personaCast) ? alarm.personaCast : []).map(function(p){ return { name:p.name || '', world:p.world || '', call:p.call || '', tone:p.tone || '' }; }).filter(function(p){ return p.name; });
+document.getElementById('noti-persona-rotate').checked = !!alarm.personaRotate;
+document.getElementById('noti-persona-rage').checked = !!alarm.personaRage;
+notiPersonaCastRender();
+const _pv = document.getElementById('noti-persona-preview');
+if (_pv) { _pv.style.display = 'none'; _pv.innerHTML = ''; }
 
 
 // 🆕 Điền danh sách Multiverse vào dropdown
@@ -19874,7 +20169,8 @@ hidMulti.value = alarm.multiverse || 'all';
 notiFillMulti();
 document.getElementById('noti-max-words').value = alarm.maxWords || 10;
 }
-    document.getElementById('notif-settings-modal').classList.add('active');
+    notiPersonaRageRefresh();
+document.getElementById('notif-settings-modal').classList.add('active');
 }
 
 
@@ -19897,6 +20193,7 @@ showLoader('💾 Đang lưu cài đặt...');
     
     const nameMode = document.querySelector('input[name="alarm-name-mode"]:checked').value;
     const customName = document.getElementById('noti-custom-name').value;
+const persona = notiPersonaFromForm();
 
    const maxWords = parseInt(document.getElementById('noti-max-words').value) || 0;
 const selectedMulti = document.getElementById('noti-multiverse').value;
@@ -19911,6 +20208,13 @@ curAlarm.frequency = freq;
 curAlarm.days = selectedDays;
 curAlarm.nameMode = nameMode;
 curAlarm.customName = customName;
+curAlarm.personaName = persona.personaName;
+curAlarm.personaWorld = persona.personaWorld;
+curAlarm.personaCall = persona.personaCall;
+curAlarm.personaTone = persona.personaTone;
+curAlarm.personaRotate = persona.personaRotate;
+curAlarm.personaCast = persona.personaCast;
+curAlarm.personaRage = persona.personaRage;
 curAlarm.maxWords = maxWords;
 curAlarm.multiverse = selectedMulti;
 curAlarm.enabled = true;
@@ -19932,7 +20236,9 @@ if (notiKey) { localStorage.setItem('Flashy_ai_key', notiKey); } else { localSto
 
 // Lưu alarm settings vào localStorage để dùng sau
 localStorage.setItem('Flashy_alarm_settings', JSON.stringify({
-    time, frequency: freq, days: selectedDays, nameMode, customName, maxWords
+time, frequency: freq, days: selectedDays, nameMode, customName, maxWords,
+personaName: persona.personaName, personaWorld: persona.personaWorld, personaCall: persona.personaCall, personaTone: persona.personaTone,
+personaRotate: persona.personaRotate, personaCast: persona.personaCast, personaRage: persona.personaRage
 }));
 
 
@@ -20017,9 +20323,10 @@ async function syncNotiSettingsToBackend(time, freq, days, nameMode, customName,
     const dueWords = (typeof vocab !== 'undefined' ? vocab : [])
 .filter(v => v && v.word)
 .map(v => ({ 
-    word: v.word, 
-    nextReview: v.nextReview, 
-    multi: v.multi || '',
+    word: v.word,
+nextReview: v.nextReview,
+lastReview: v.lastReview || 0,
+multi: v.multi || '',
     definition: (v.definition || '').replace(/\[.*?\]/g, '').replace(/<[^>]*>/g, '').trim().slice(0, 300)
 })) ;
     
@@ -20034,18 +20341,11 @@ async function syncNotiSettingsToBackend(time, freq, days, nameMode, customName,
                 fcmToken: fcmToken,
                 dueWords: dueWords,
                 geminiKey: geminiKey,
-                alarms: getAlarms().map(a => {
-    return Object.assign({}, a, {
-time: getAdjustedTime(a.time, 0),
-frontLang: notiFrontLangName(a.multiverse),
-multiverse: notiBackendMulti(a.multiverse),
-multiverses: notiScopeIds(a.multiverse)
-});
-}),
-                   alarmSettings: {
-    time: getAdjustedTime(time, 3), // 👈 Lùi 3 phút để lừa Cloudflare
-    frequency: freq, days, nameMode, customName, maxWords, multiverse: notiBackendMulti(selectedMulti), multiverses: notiScopeIds(selectedMulti), frontLang: frontLangName 
-}
+               alarms: getAlarmsForBackend(),
+                   alarmSettings: Object.assign({
+time: getAdjustedTime(time, 3), // 👈 Lùi 3 phút để lừa Cloudflare
+frequency: freq, days, nameMode, customName, maxWords, multiverse: notiBackendMulti(selectedMulti), multiverses: notiScopeIds(selectedMulti), frontLang: frontLangName
+}, notiEditingPersonaPayload())
             })
         });
         
@@ -20079,7 +20379,7 @@ time: getAdjustedTime(a.time, 0),
 frontLang: notiFrontLangName(a.multiverse),
 multiverse: notiBackendMulti(a.multiverse),
 multiverses: notiScopeIds(a.multiverse)
-}));
+}, personaPayloadOf(a)));
 }
 </script>
 
@@ -20177,9 +20477,9 @@ const dueWords = (typeof vocab !== 'undefined' ? vocab : [])
     .map(v => ({ 
         word: v.word, 
         definition: v.definition || '', // 🆕 Gửi kèm nghĩa để backend/Gemini flex lời nhắc thấu cảm
-        nextReview: v.nextReview, 
-        multi: v.multi || ((localStorage.getItem('Flashy_noti_multiverse') || 'all') !== 'all' && wordInMulti(v, localStorage.getItem('Flashy_noti_multiverse')) ? localStorage.getItem('Flashy_noti_multiverse') : '') 
-    }));
+        nextReview: v.nextReview,
+lastReview: v.lastReview || 0,
+multi: v.multi || ''    }));
 
 
 
@@ -20385,7 +20685,57 @@ daysGroup.style.display = (this.value === 'weekly' || this.value === 'custom') ?
 
 
 <div id="alarm-gemini-note" style="font-size:12px; color:#94a3b8; background:var(--bg); padding:10px; border-radius:8px; border-left:3px solid var(--accent);">
-💡 Gemini sẽ tự động tạo lời nhắc phù hợp với số từ bạn sắp quên
+💡 Gemini tự soạn lời nhắc theo số từ sắp quên — hoặc cho Gemini <b>nhập vai nhân vật</b> bên dưới 👇
+</div>
+<div id="alarm-persona-box" style="margin-top:8px; padding:12px; background:var(--bg); border:1px solid var(--border); border-radius:10px;">
+<div style="font-size:13px; font-weight:bold; color:var(--accent); margin-bottom:8px;">🎭 Gemini nhập vai nhân vật</div>
+<div class="form-group" style="margin-bottom:8px;">
+<label>🎭 Nhân vật muốn đóng vai</label>
+<input type="text" id="noti-persona-name" list="noti-persona-suggest" placeholder="VD: Gojo Satoru, Doraemon, Sherlock Holmes..." style="width:100%;" autocomplete="off" onchange="notiPersonaAutoWorld()">
+<datalist id="noti-persona-suggest"></datalist>
+</div>
+<div class="form-group" style="margin-bottom:8px;">
+<label>🌍 Vũ trụ / Thế giới của nhân vật</label>
+<input type="text" id="noti-persona-world" placeholder="VD: Jujutsu Kaisen (manga/anime), Harry Potter, Marvel..." style="width:100%;" autocomplete="off">
+<div style="font-size:11px; color:#94a3b8; margin-top:4px;">Giúp Gemini chọn đúng nhân vật khi bị trùng tên (VD: có cả tá "Loki", "Merlin" ngoài kia...)</div>
+</div>
+<div style="display:flex; gap:8px; flex-wrap:wrap;">
+<div class="form-group" style="flex:1 1 140px; margin-bottom:8px;">
+<label>🫵 Nhân vật gọi bạn là</label>
+<input type="text" id="noti-persona-call" placeholder="sếp / cậu / ngươi / đồ đệ..." style="width:100%;" autocomplete="off">
+</div>
+<div class="form-group" style="flex:1 1 140px; margin-bottom:8px;">
+<label>🎚️ Tông giọng</label>
+<select id="noti-persona-tone" style="width:100%;">
+<option value="">🎭 Tự do theo nhân vật</option>
+<option value="gentle">🌸 Dịu dàng chữa lành</option>
+<option value="funny">🤡 Hài hước lầy lội</option>
+<option value="strict">📏 Nghiêm khắc hối thúc</option>
+<option value="tsundere">😤 Tsundere</option>
+<option value="savage">🔥 Gắt cực mạnh</option>
+</select>
+</div>
+</div>
+<div style="margin-top:4px; padding:10px; background:var(--card-bg); border:1px dashed var(--border); border-radius:10px;">
+<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+<label class="chk-row" style="margin:0; font-weight:bold; color:var(--accent);"><input type="checkbox" id="noti-persona-rotate" onchange="notiPersonaCastRender()"> 🔀 Luân phiên nhân vật</label>
+<button type="button" class="btn-primary" onclick="notiPersonaCastAdd(this)" style="margin-left:auto; padding:6px 10px; font-size:12px;">＋ Thêm vai vào đội</button>
+</div>
+<div id="noti-persona-cast" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+<div style="font-size:11px; color:#64748b; margin-top:6px; line-height:1.5;">💡 Điền vai ở trên rồi bấm ＋ để gom vào đội (tối đa 6 vai) — ô nhập tự xóa để gõ vai tiếp. Bật 🔀 thì mỗi lần nhắc server random 1 vai cho đỡ nhàm.</div>
+</div>
+<div style="margin-top:8px; padding:10px; background:var(--card-bg); border:1px dashed var(--border); border-radius:10px;">
+<label class="chk-row" style="margin:0; font-weight:bold; color:var(--accent);"><input type="checkbox" id="noti-persona-rage" onchange="notiPersonaRageRefresh()"> 😡 Gắt leo thang theo ngày bỏ bê</label>
+<div id="noti-persona-rage-info" style="font-size:11px; color:#94a3b8; margin-top:6px; line-height:1.6;"></div>
+<div id="noti-persona-rage-pips" style="display:flex; gap:4px; margin-top:6px;"></div>
+<div style="font-size:11px; color:#64748b; margin-top:6px; line-height:1.5;">💡 Học đều → nhân vật dịu dàng. Bỏ bê càng lâu → giọng càng gắt (5 cấp, vẫn đúng vai, không miệt thị con người).</div>
+</div>
+<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+<button type="button" class="btn-primary" onclick="notiPersonaRandom()" style="flex:1; padding:8px 12px; font-size:13px;">🎲 Random nhân vật</button>
+<button type="button" class="btn-ai" id="noti-persona-test" onclick="notiPersonaPreview(this)" style="flex:1; padding:8px 12px; font-size:13px;">🧪 Nghe thử lời nhắc</button>
+</div>
+<div id="noti-persona-preview" style="display:none; margin-top:10px; padding:10px 12px; background:var(--card-bg); border:1px solid var(--accent); border-radius:10px; font-size:13px; line-height:1.6; color:#cbd5e1;"></div>
+<div style="font-size:11px; color:#64748b; margin-top:8px; line-height:1.5;">💡 Để trống tên nhân vật = Gemini nhắc kiểu mặc định như cũ. Nhập vai xong bấm 🧪 để "audition" trước khi lưu nha!</div>
 </div>
 <input type="text" id="noti-custom-name" placeholder="Ví dụ: Sếp ơi, 5 từ đang chờ ôn!" style="width:100%; display:none; margin-top:8px;">
 </div>

@@ -132,6 +132,91 @@ function chonMotNghia(w) {
 }
 
 
+
+/* ===== 🎭 PERSONA (vai người học chọn) + 🔀 LUÂN PHIÊN + 😡 GẮT LEO THANG ===== */
+const RAGE_STEPS = [0, 1, 3, 5, 7];
+
+function rageLevelOf(days){
+  let lv = 0;
+  const d = Math.max(0, parseInt(days, 10) || 0);
+  for (let i = 0; i < RAGE_STEPS.length; i++) if (d >= RAGE_STEPS[i]) lv = i;
+  return lv;
+}
+
+// 🎯 Phạm vi Multiverse của báo thức — cùng luật với notiScopeIds() bên app
+function alarmScopeIds(alarm){
+  const a = alarm || {};
+  if (Array.isArray(a.multiverses)) return a.multiverses;
+  const m = String(a.multiverse || 'all');
+  if (m.indexOf('ms:') === 0) return m.slice(3).split(',').filter(Boolean);
+  if (m === 'none') return [];
+  if (m === 'all' || m === '') return null;
+  return [m];
+}
+function wordInAlarmScope(w, ids){
+  if (ids === null) return true;
+  return ids.length ? ids.indexOf(w.multi || '') >= 0 : !w.multi;
+}
+// Số ngày bỏ bê = max(ngày kể từ lần ôn gần nhất, ngày quá hạn của từ trễ nhất)
+// ⚠️ Duyệt TOÀN BỘ từ trong phạm vi (KHÔNG lọc theo hạn) — y hệt notiRageCompute() bên app
+function personaRageDaysOf(list, alarm){
+  const ids = alarmScopeIds(alarm);
+  const now = Date.now(), DAY = 86400000;
+  let last = 0, overdue = 0;
+  (Array.isArray(list) ? list : []).forEach(w => {
+    if (!w || !wordInAlarmScope(w, ids)) return;
+    const lr = Number(w.lastReview) || 0;
+    if (lr > last) last = lr;
+    const nr = Number(w.nextReview) || 0;
+    if (nr && nr < now) overdue = Math.max(overdue, Math.floor((now - nr) / DAY));
+  });
+  const idle = last ? Math.floor((now - last) / DAY) : 0;
+  return Math.max(idle, overdue);
+}
+
+// Gom brief cả đội vai (ưu tiên personaBriefs, fallback personaBrief đơn lẻ)
+function personaBriefsOf(alarm){
+  const a = alarm || {};
+  const arr = Array.isArray(a.personaBriefs) ? a.personaBriefs : [];
+  const out = arr.map(s => String(s || '').trim()).filter(Boolean);
+  if (out.length) return out.slice(0, 6);
+  const one = String(a.personaBrief || '').trim();
+  return one ? [one] : [];
+}
+
+// 🔀 Bốc 1 vai: rotate thì random nhưng tránh lặp đúng vai vừa dùng lần trước
+function pickPersona(alarm, userData, alarmKey){
+  const briefs = personaBriefsOf(alarm);
+  if (!briefs.length) return null;
+  const rotate = !!alarm.personaRotate && briefs.length > 1;
+  let idx = 0;
+  if (rotate) {
+    const turn = (userData.personaTurn && typeof userData.personaTurn[alarmKey] === 'number')
+      ? userData.personaTurn[alarmKey] : -1;
+    const pool = briefs.map((_, i) => i).filter(i => i !== turn);
+    idx = pool[Math.floor(Math.random() * pool.length)];
+  }
+  const name = String(alarm.personaName || '').trim()
+    || (String(briefs[idx].match(/nhân vật "([^"]+)"/) || [])[1] || 'Nhân vật');
+  return { brief: briefs[idx], index: idx, total: briefs.length, rotate, name };
+}
+
+// 😡 Câu chỉ thị độ gắt theo cấp (trả về dạng bullet để nhét thẳng vào prompt)
+function buildRageLine(alarm, days){
+  if (!alarm || !alarm.personaRage) return '';
+  const ladder = (Array.isArray(alarm.personaRageLadder) ? alarm.personaRageLadder : [])
+    .map(s => String(s || '').trim()).filter(Boolean);
+  if (!ladder.length) return '';
+  const lv = Math.min(rageLevelOf(days), ladder.length - 1);
+  return `- 😡 CƯỜNG ĐỘ THEO NGÀY BỎ BÊ (người học đã bỏ bê ${days} ngày): ${ladder[lv]}
+- Cấp gắt này OVERRIDE tông giọng mặc định nhưng PHẢI giữ đúng vai; vẫn cấm xúc phạm nặng, cấm miệt thị con người.`;
+}
+
+
+
+
+
+
 // 🎭✨ ĐẠO DIỄN CASTING: Gemini tự chọn vai hợp nghĩa 2 từ nhất
 async function chonRoleBangGemini(apiKey, vipList, nghiaChot, lastRoleIndex) {
     const dsTu = vipList.map((w, i) => `${i + 1}. "${w.word}" — nghĩa: ${nghiaChot.get(w.word) || 'chưa rõ'}`).join('\n');
@@ -151,9 +236,18 @@ async function chonRoleBangGemini(apiKey, vipList, nghiaChot, lastRoleIndex) {
 }
 
 
-function funFallback(count, wordListOnly, tenNgonNgu, maxW) {
+function funFallback(count, wordListOnly, tenNgonNgu, maxW, personaName) {
     const w = wordListOnly.join(' và ');
     const hm = (maxW > 0 && maxW < count) ? ` (chỉ ôn ${maxW} từ thôi nhé)` : '';
+    if (personaName) {
+        const ten = String(personaName);
+        const mauVai = [
+            `🎭 ${ten}: "${w}" và ${count} từ ${tenNgonNgu} đang đợi cậu${hm}, mở Flashy ôn ngay đi!`,
+            `🎭 ${ten} nhắc: còn ${count} từ ${tenNgonNgu} sắp bay màu, cứu "${w}" trước đã${hm}!`,
+            `🎭 ${ten}: tớ điểm danh ${count} từ ${tenNgonNgu}, thấy thiếu "${w}" đó, quay lại ôn nhé${hm}!`
+        ];
+        return mauVai[Math.floor(Math.random() * mauVai.length)].replace(/\s{2,}/g, ' ');
+    }
     const mau = [
         `🚨 ${w} và ${count} từ ${tenNgonNgu} khác đang pack hành lý rời khỏi não${hm}!`,
         `🏥 Bác sĩ từ vựng: ${w} và ${count} bệnh nhân ${tenNgonNgu} cần truyền kiến thức gấp${hm}!`,
@@ -171,16 +265,25 @@ function funFallback(count, wordListOnly, tenNgonNgu, maxW) {
 
 
 // 1. Hàm gọi Gemini API (Giữ nguyên)
-async function callGemini(apiKey, words, hour, roleText, tenNgonNgu, vipWords, wordListOnly, maxWords, tongSoTu) {
+async function callGemini(apiKey, words, hour, roleText, tenNgonNgu, vipWords, wordListOnly, maxWords, tongSoTu, persona) {
     const count = (typeof tongSoTu === 'number' && tongSoTu > 0) ? tongSoTu : words.length;
     const h = (hour === undefined) ? 12 : hour;
     const buoi = h < 5 ? 'đêm khuya' : h < 12 ? 'buổi sáng' : h < 14 ? 'buổi trưa' : h < 18 ? 'buổi chiều' : 'buổi tối';
+    const p = persona || null;
+    const personaRules = p ? `
+- 🎭 VAI DO NGƯỜI HỌC CHỌN (ưu tiên cao nhất, CẤM đổi vai): giữ đúng khẩu khí "${p.name}"${p.rotate ? ' — hôm nay hệ thống bốc vai này trong đội ' + p.total + ' vai, diễn cho ra chất riêng' : ''}.
+- 🚫 Cấm tự nhận là AI/Gemini, cấm giải thích mình đang đóng vai, cấm lời dẫn kiểu "với tư cách là...".
+- ✅ Dù nhập vai vẫn PHẢI đủ: buổi trong ngày, đúng ${count} từ, ngôn ngữ lớp học, 2 từ gốc trong ngoặc kép và mã [[DET:x,y]] ở cuối.
+${p.rageLine || ''}` : '';
+    const moDauVai = p
+        ? `🎭 Người học đã chọn vai cho bạn. NHẬP VAI TUYỆT ĐỐI, không được đổi vai:\n${roleText}`
+        : `Bạn là diễn viên method-acting, hôm nay NHẬP VAI 100%: ${roleText}`;
 
     
 
 
 
-                const prompt = `Bạn là diễn viên method-acting, hôm nay NHẬP VAI 100%: ${roleText}
+                const prompt = `${moDauVai}
 
 🎬 NHIỆM VỤ: Viết ĐÚNG 1 dòng push notification (≤240 ký tự) bằng THỔ NGỮ của nhân vật, đòi người dùng mở app Flashy ôn từ ngay.
 
@@ -191,7 +294,7 @@ ${maxWords > 0 ? `- 🚧 HẠN MỨC TỐI ĐA: ${maxWords} từ/lần. BẮT BU
 ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (phải lộ diện tinh tế trong lời thoại)' : ''}
 - 🕐 Đồng hồ thật của người nhận (GMT+7): ${h} giờ, tức là ${buoi}.
 
-⚠️ CHỈ ĐẠO DIỄN XUẤT:
+⚠️ CHỈ ĐẠO DIỄN XUẤT:${personaRules}
 - 🕐 Bám đồng hồ: mọi mốc thời gian trong lời thoại phải khớp ${h} giờ (${buoi}); nếu mô tả vai có mốc giờ cố định lệch giờ thật (vd "2h sáng") thì PHẢI nói lái theo giờ thật, cấm bê mốc giờ của vai vào lời thoại.
 - 🧠 NGHĨA CHỈ LÀ TÀI LIỆU THAM KHẢO: nghĩa tiếng Việt kèm mỗi từ chỉ để bạn hiểu từ nói về gì, rồi tự dệt cảnh bằng hình ảnh/tình huống gợi đúng nghĩa đó (vd: nghĩa "đến trễ" + "tìm kiếm" → dựng cảnh muộn giờ rồi lật tung nhà soi đèn pin). Được phép dùng lại từ ngữ của nghĩa thật tự nhiên trong truyện nếu mượt. CẤM chèn ngoặc đơn giải nghĩa sau từ, cấm đọc nghĩa kiểu trả bài khô khan. Chuyện kể bằng tiếng Việt mượt như người thật nói, người chưa học từ vẫn hiểu và cười được.
 - 🚫 CẤM NHÉT TỪ THÔ: tuyệt đối không cắm TRẦN từ ngoại ngữ (thiếu ngoặc kép hoặc thiếu cụm nghĩa tiếng Việt đứng ngay trước) vào giữa câu tiếng Việt như động từ/danh từ (kiểu "lướt TikTok mà 遅れます 5 từ" là thảm họa); không lấy từ làm nhân vật/chủ ngữ của câu.
@@ -252,7 +355,7 @@ ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (
         text = text.replace(/\[\[DET:[01]\s*,?\s*[01]?\]\]/g,'').trim();
         return { text, detFlags };
     }
-        return { text: funFallback(count, wordListOnly, tenNgonNgu, maxWords), detFlags: null, isFallback: true };
+        return { text: funFallback(count, wordListOnly, tenNgonNgu, maxWords, p ? p.name : ''), detFlags: null, isFallback: true };
 }
 
 
@@ -422,6 +525,7 @@ async function luuUserAnToan(env, key, userData, dsTokenCu) {
     fresh.preGeneratedNoti = userData.preGeneratedNoti;
     fresh.notifiedWords = userData.notifiedWords;
     fresh.lastRoleIndex = userData.lastRoleIndex;
+    fresh.personaTurn = userData.personaTurn || fresh.personaTurn || {};
     fresh.deadToken = userData.deadToken;
     if (Array.isArray(userData.fcmTokens)) {
         const daChet = dsTokenCu.filter(t => !userData.fcmTokens.includes(t));
@@ -724,6 +828,7 @@ return nr > 0 && nr <= Date.now() + 86400000;
             // Cắt giới hạn số từ (maxWords)
             
 
+            const rageDays = personaRageDaysOf(userData.dueWords, alarm);
             const maxW = alarm.maxWords ? parseInt(alarm.maxWords) : 0;
             if (maxW > 0 && dueWords.length > maxW) {
                 const daGui = new Set(userData.notifiedWords || []);
@@ -746,25 +851,19 @@ dueWords = [...chuaGui, ...daGuiRoi].slice(0, maxW);
                 const todayStr = (run.mode === 'generate' ? futureTime : gmt7Time).toISOString().split('T')[0];
                 const preGen = userData.preGeneratedNoti?.[alarm.time];
                 let finalBody = "";
+                let personaNameForTitle = "";
                 let dbNeedsUpdate = false;
 
                 // 🧠 Hàm phụ trợ để tạo content (dùng chung cho cả 2 pha, khỏi copy code lặp lại)
-                const generateContent = async () => {
+                                const generateContent = async () => {
                     const history = userData.notifiedWords || [];
                     let fresh = dueWords.filter(w => !history.includes(w.word));
                     let newHistory = history;
                     if (fresh.length < 2) { fresh = dueWords; newHistory = []; }
                     const vipList = [...fresh].sort(() => 0.5 - Math.random()).slice(0, Math.min(2, fresh.length));
 
+                    const nghiaChot = new Map(vipList.map(w => [w.word, chonMotNghia(w)]));
 
-const nghiaChot = new Map(vipList.map(w => [w.word, chonMotNghia(w)]));
-
-
-                    const lastRoleIndex = (typeof userData.lastRoleIndex === 'number') ? userData.lastRoleIndex : -1;
-                    const roleIndex = await chonRoleBangGemini(userData.geminiKey, vipList, nghiaChot, lastRoleIndex);
-                    const roleText = ROLES[roleIndex].replace(/;?\.\.\./g, '').trim();
-
-                    
                     const vipWords = vipList.map(w => {
                         const nghia = (nghiaChot.get(w.word) || '').slice(0, 40);
                         return `"${w.word}" [nghĩa tham khảo: ${nghia || 'vũ trụ chưa khai sáng'}]`;
@@ -774,17 +873,41 @@ const nghiaChot = new Map(vipList.map(w => [w.word, chonMotNghia(w)]));
 
                     const useCustom = (alarm.nameMode === 'custom' && alarm.customName && alarm.customName.trim() !== '');
                     let bodyText;
+
                     if (useCustom) {
+                        personaNameForTitle = '';
                         bodyText = alarm.customName.trim();
                     } else {
-                        // Lưu ý: Truyền run.targetH để AI biết đang nói về buổi sáng/trưa/chiều của giờ báo thức
-                                                // 🪞 MIRROR: lượt 1 viết noti → lượt 2 trọng tài kiểm tra; chưa ổn thì viết lại, tối đa 2 lượt
-                                                let trongTai = null;
-                        
+                        // 🎭 Vai người học chọn thắng kho ROLES → khỏi tốn 1 lượt casting
+                        const alarmKey = alarm.id || alarm.time || 'default';
+                        const pick = pickPersona(alarm, userData, alarmKey);
+                        let roleText, roleIndex = -1, personaArg = null;
+
+                        if (pick) {
+                            roleText = pick.brief;
+                            personaNameForTitle = pick.name;
+                            personaArg = {
+                                name: pick.name,
+                                rotate: pick.rotate,
+                                total: pick.total,
+                                rageLine: buildRageLine(alarm, rageDays)
+                            };
+                            if (!userData.personaTurn) userData.personaTurn = {};
+                            userData.personaTurn[alarmKey] = pick.index;
+                            console.log(`🎭 [Persona] ${pick.rotate ? '🔀 luân phiên ' + (pick.index + 1) + '/' + pick.total : '1 vai'}: ${pick.name}${alarm.personaRage ? ' · 😡 bỏ bê ' + rageDays + ' ngày → cấp ' + rageLevelOf(rageDays) : ''}`);
+                        } else {
+                            personaNameForTitle = '';
+                            const lastRoleIndex = (typeof userData.lastRoleIndex === 'number') ? userData.lastRoleIndex : -1;
+                            roleIndex = await chonRoleBangGemini(userData.geminiKey, vipList, nghiaChot, lastRoleIndex);
+                            roleText = ROLES[roleIndex].replace(/;?\.\.\./g, '').trim();
+                        }
+
+                        // 🪞 MIRROR: lượt 1 viết noti → lượt 2 trọng tài kiểm tra; chưa ổn thì viết lại, tối đa 2 lượt
+                        let trongTai = null;
                         for (let lan = 1; lan <= 2; lan++) {
-                            const gemKetQua = await callGemini(userData.geminiKey, dueWords, run.targetH, roleText, tenNgonNgu, vipWords, wordListOnly, 0, dueWords.length);
+                            const gemKetQua = await callGemini(userData.geminiKey, dueWords, run.targetH, roleText, tenNgonNgu, vipWords, wordListOnly, 0, dueWords.length, personaArg);
                             bodyText = gemKetQua.text;
-                            
+
                             if (gemKetQua.isFallback) break;
                             trongTai = await kiemTraDet(userData.geminiKey, bodyText, vipList, nghiaChot);
                             if (trongTai === null) {
@@ -797,10 +920,9 @@ const nghiaChot = new Map(vipList.map(w => [w.word, chonMotNghia(w)]));
                             if (trongTai.every(Boolean)) break;
                             console.warn(`🪞 [Mirror] lượt ${lan} chưa ổn (phán: ${JSON.stringify(trongTai)}), viết lại...`);
                         }
-
-                       
+                        if (roleIndex >= 0) userData.lastRoleIndex = roleIndex;
                     }
-                    userData.lastRoleIndex = roleIndex;
+
                     userData.notifiedWords = [...newHistory, ...vipList.map(w => w.word)].slice(-2000);
                     return bodyText;
                 };
@@ -812,7 +934,7 @@ const nghiaChot = new Map(vipList.map(w => [w.word, chonMotNghia(w)]));
                         console.log(`🤖 [${run.label}] Gọi Gemini ngầm để dành...`);
                         finalBody = await generateContent();
                         if (!userData.preGeneratedNoti) userData.preGeneratedNoti = {};
-                        userData.preGeneratedNoti[alarm.time] = { text: finalBody, date: todayStr };
+                        userData.preGeneratedNoti[alarm.time] = { text: finalBody, date: todayStr, personaName: personaNameForTitle };
                         dbNeedsUpdate = true;
                     } else {
                         console.log(`✅ [${run.label}] Đã có content AI trong tủ rồi, skip.`);
@@ -845,7 +967,10 @@ if (!accessToken) accessToken = await getGoogleAccessToken(env.FIREBASE_SERVICE_
 
                     const projectId = "flashyapp-45c1a";
                     const fcmUrl = `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`;
-                                        const notiTitle = ['🚨 Flashy Cảnh Báo', '🔔 Flashy Gọi Tên', '📣 Flashy Điểm Danh', '🆙 Flashy Nhắc Nhẹ'][Math.floor(Math.random() * 4)];
+                    const tenVai = (preGen && preGen.date === todayStr && preGen.personaName) ? preGen.personaName : personaNameForTitle;
+                    const notiTitle = tenVai
+                        ? ('🎭 ' + tenVai + ' nhắc học')
+                        : ['🚨 Flashy Cảnh Báo', '🔔 Flashy Gọi Tên', '📣 Flashy Điểm Danh', '🆙 Flashy Nhắc Nhẹ'][Math.floor(Math.random() * 4)];
 
 for (const tokenHienTai of dsToken) {
 

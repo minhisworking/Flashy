@@ -13142,7 +13142,7 @@ HELP_DATA.push(
 <p>Trong màn sửa báo thức, ô <b>🌌 Chọn Multiverse để nhắc học</b> cho phép tick nhiều bộ hoặc cả 📁 nhóm.</p>
 <p>Ô <b>🔢 Số lượng từ tối đa</b>: giới hạn số từ nhắc mỗi lần; để <b>0 = nhắc tất cả</b> từ sắp quên.</p>`},
 {id:'alarm.msg', title:'✨ Gemini nhập vai · 🔀 luân phiên · 😡 gắt leo thang', k:'gemini nhap vai nhan vat roleplay the gioi vu tru luan phien doi nhan vat gat leo thang bo be tu dien custom key', b:`
-<ul class="hb-list"><li><b>✨ Nhờ Gemini</b>: AI tự viết lời nhắc theo số từ sắp quên (cần Gemini key).</li><li><b>🎭 Nhập vai</b>: tên nhân vật + 🌍 vũ trụ/tác phẩm để đóng đúng vai, tránh trùng tên; thêm cách gọi bạn + tông giọng.</li><li><b>🔀 Luân phiên</b>: bấm <b>＋ Thêm vai vào đội</b> để gom tối đa 6 vai, bật công tắc → mỗi lần nhắc server random 1 vai cho đỡ nhàm.</li><li><b>😡 Gắt leo thang</b>: học đều thì nhân vật dịu dàng; bỏ bê càng lâu giọng càng gắt theo 5 cấp (0 → 1-2 → 3-4 → 5-6 → ≥7 ngày), vẫn đúng vai và không miệt thị.</li><li><b>🎲 Random</b> combo có sẵn · <b>🧪 Nghe thử</b> audition đúng vai + đúng cấp gắt trước khi lưu.</li><li><b>✍️ Tự điền</b>: bạn tự viết câu nhắc cố định.</li></ul>
+<ul class="hb-list"><li><b>✨ Nhờ Gemini</b>: AI tự viết lời nhắc theo số từ sắp quên (cần Gemini key).</li><li><b>🎭 Nhập vai</b>: tên nhân vật + 🌍 vũ trụ/tác phẩm để đóng đúng vai, tránh trùng tên; thêm cách gọi bạn + tông giọng.</li><li><b>🔀 Luân phiên</b>: bấm <b>＋ Thêm vai vào đội</b> để gom tối đa 6 vai, bật công tắc → mỗi lần nhắc server random 1 vai cho đỡ nhàm.</li><li><b>😡 Gắt leo thang</b>: học đều thì nhân vật dịu dàng; bỏ bê càng lâu giọng càng gắt theo 5 cấp (0 → 1-2 → 3-4 → 5-6 → ≥7 ngày), vẫn đúng vai và không miệt thị.</li><li><b>🎲 Random</b>: Gemini tự bốc nhân vật mới mỗi lần bấm, né 12 vai vừa dùng; điền sẵn 🌍 vũ trụ thì chỉ bốc trong thế giới đó. Chưa có key hoặc mất mạng mới dùng tạm vai có sẵn. <b>🧪 Nghe thử</b> để thử đúng vai + đúng cấp gắt trước khi lưu.</li><li><b>✍️ Tự điền</b>: bạn tự viết câu nhắc cố định.</li></ul>
 <p>Để trống tên nhân vật = Gemini nhắc mặc định như cũ. Không có key thì mục Gemini bị khóa, app tự chuyển sang Tự điền.</p>`},
 {id:'alarm.freq', title:'⏰ Giờ & 📅 tần suất', k:'gio tan suat hang ngay hang tuan chon thu', b:`
 <p>Đặt <b>giờ : phút</b> muốn nhận nhắc. Tần suất:</p>
@@ -19618,31 +19618,94 @@ strict:'Nghiêm khắc, kỷ luật, hối thúc mạnh',
 tsundere:'Tsundere: ngoài mặt cà khịa lạnh lùng nhưng bên trong rất quan tâm',
 savage:'Gắt cực mạnh, roast thẳng tay nhưng không xúc phạm nặng nề'
 };
-function notiPersonaFillDatalist(){
-const dl = document.getElementById('noti-persona-suggest');
-if(!dl || dl.childElementCount) return;
-dl.innerHTML = PERSONA_PRESETS.map(function(p){ return '<option value="'+esc(p.name)+'" label="'+esc(p.world)+'"></option>'; }).join('');
+
+/* 🎲 GEMINI BỐC VAI NGẪU NHIÊN — không còn bó trong danh sách có sẵn */
+const PERSONA_GENRES = [
+'manga/anime Nhật', 'anime điện ảnh', 'game Nhật (JRPG/Genshin/Final Fantasy)', 'game Âu-Mỹ (RPG/indie)',
+'phim điện ảnh Hollywood', 'series phim Âu-Mỹ', 'hoạt hình Disney/Pixar', 'hoạt hình Cartoon Network',
+'tiểu thuyết kinh điển Âu-Mỹ', 'cổ tích & thần thoại (Hy Lạp, Bắc Âu, Ai Cập, Việt)', 'truyện tranh Marvel/DC',
+'phim & truyện Hàn Quốc', 'truyện tranh Việt Nam', 'tiểu thuyết fantasy/sci-fi', 'sitcom hài Âu-Mỹ',
+'game mobile phổ biến', 'nhân vật lịch sử được kịch hóa', 'truyện thiếu nhi quốc tế'
+];
+const PERSONA_VIBES = [
+'lạnh lùng nhưng ấm trong', 'nắng chói ồn ào', 'trí thức khô khan', 'lầy lội chuyên cà khịa',
+'hiền khô chữa lành', 'nghiêm khắc kỷ luật', 'bí ẩn ít nói', 'tsundere hay dỗi',
+'tông cụ hài hước', 'quý tộc lịch thiệp', 'giang hồ nghĩa khí', 'trẻ con tinh nghịch'
+];
+function personaRecentRolls(){
+try{ return JSON.parse(localStorage.getItem('Flashy_persona_rolls') || '[]') || []; }catch(e){ return []; }
 }
-function notiPersonaAutoWorld(){
-const nameEl = document.getElementById('noti-persona-name');
-const worldEl = document.getElementById('noti-persona-world');
-if(!nameEl || !worldEl) return;
-const hit = PERSONA_PRESETS.find(function(p){ return p.name.toLowerCase() === nameEl.value.trim().toLowerCase(); });
-if(hit && !worldEl.value.trim()){
-worldEl.value = hit.world;
-const callEl = document.getElementById('noti-persona-call');
-if(callEl && !callEl.value.trim()) callEl.value = hit.call;
-if(typeof Sounds !== 'undefined') Sounds.ding();
+function personaRememberRoll(name){
+const arr = personaRecentRolls().filter(function(x){ return String(x).toLowerCase() !== String(name).toLowerCase(); });
+arr.unshift(name);
+try{ localStorage.setItem('Flashy_persona_rolls', JSON.stringify(arr.slice(0, 12))); }catch(e){}
 }
+function personaCleanCall(s){
+const t = cleanInvisible(String(s || '')).replace(/[.!?]+$/, '').trim();
+if(!t || /\b(mày|tao|chúng mày|tụi bay|tụi tao)\b/i.test(t)) return '';
+return t.slice(0, 24);
 }
-function notiPersonaRandom(){
+function personaFillFromPreset(lockWorld){
 const p = PERSONA_PRESETS[Math.floor(Math.random() * PERSONA_PRESETS.length)];
 document.getElementById('noti-persona-name').value = p.name;
-document.getElementById('noti-persona-world').value = p.world;
+document.getElementById('noti-persona-world').value = lockWorld || p.world;
 document.getElementById('noti-persona-call').value = p.call;
+}
+async function notiPersonaRandom(btn){
+const nameEl = document.getElementById('noti-persona-name');
+const worldEl = document.getElementById('noti-persona-world');
+const callEl = document.getElementById('noti-persona-call');
+const toneEl = document.getElementById('noti-persona-tone');
 const pv = document.getElementById('noti-persona-preview');
 if(pv){ pv.style.display = 'none'; pv.innerHTML = ''; }
+const lockWorld = cleanInvisible(worldEl.value);
+const oldLabel = btn ? btn.innerHTML : '';
+const hasKey = !!localStorage.getItem('Flashy_ai_key');
+
+// 🛟 Chưa có key / đang offline → bốc tạm vai có sẵn cho nút vẫn sống
+if(!hasKey || navigator.onLine === false){
+personaFillFromPreset(lockWorld);
 if(typeof Sounds !== 'undefined') Sounds.shuffle();
+if(btn) showPopupNear(btn, hasKey ? '📴 Đang offline — bốc tạm vai có sẵn.' : '🔑 Chưa có Gemini key — bốc tạm vai có sẵn.', true);
+return;
+}
+
+if(btn){ btn.disabled = true; btn.innerHTML = '<span class="ai-spinner"></span> Đang bốc...'; }
+if(typeof Sounds !== 'undefined') Sounds.shuffle();
+try{
+const genre = PERSONA_GENRES[Math.floor(Math.random() * PERSONA_GENRES.length)];
+const vibe = PERSONA_VIBES[Math.floor(Math.random() * PERSONA_VIBES.length)];
+const avoid = personaRecentRolls();
+const prompt = 'Bạn là đạo diễn casting. Nhiệm vụ: bốc thăm NGẪU NHIÊN đúng 1 nhân vật hư cấu có thật trong văn hóa đại chúng, để đóng vai nhắc người học ôn từ vựng.\n'
++ (lockWorld
+? '- BẮT BUỘC chọn nhân vật xuất hiện trong tác phẩm/thế giới: "' + lockWorld + '".\n'
+: '- Hạt giống ngẫu nhiên lần này: thể loại "' + genre + '", khí chất "' + vibe + '". Chọn 1 nhân vật tiêu biểu nhưng KHÔNG nhất thiết là vai chính nổi nhất; ưu tiên người có cá tính rõ để diễn cho vui.\n')
++ (avoid.length ? '- CẤM chọn lại các nhân vật đã dùng gần đây: ' + avoid.join(', ') + '.\n' : '')
++ '- Nhân vật phải đủ nổi để người học nhận ra, có tính cách hoặc catchphrase đặc trưng.\n'
++ '- Bốc ngẫu nhiên thật sự, đừng luôn rơi vào mấy cái tên quen như Gojo Satoru, Doraemon, Sherlock Holmes, Tony Stark.\n'
++ '- "world": ghi rõ tên tác phẩm + loại hình, ví dụ "Jujutsu Kaisen (manga/anime)".\n'
++ '- "call": cách nhân vật gọi người học bằng tiếng Việt, lịch sự, tối đa 3 từ (cậu, ngươi, nhóc, đồng đội, trò, khách quan, bạn hiền...). CẤM mày/tao.\n'
++ '- "tone": chọn ĐÚNG 1 khoá trong: "", "gentle", "funny", "strict", "tsundere", "savage".\n'
++ 'Chỉ trả về JSON: {"name":"...","world":"...","call":"...","tone":"..."}. Không markdown, không giải thích.';
+const g = await geminiText(prompt);
+const j = parseJsonLoose(g);
+const nm = cleanInvisible(String((j && j.name) || ''));
+if(!nm) throw new Error('Gemini không trả về tên nhân vật');
+const toneKeys = ['', 'gentle', 'funny', 'strict', 'tsundere', 'savage'];
+const tn = String((j && j.tone) || '').trim();
+nameEl.value = nm.slice(0, 60);
+worldEl.value = lockWorld || cleanInvisible(String((j && j.world) || '')).slice(0, 90);
+callEl.value = personaCleanCall(j && j.call);
+toneEl.value = toneKeys.indexOf(tn) >= 0 ? tn : '';
+personaRememberRoll(nm);
+if(typeof Sounds !== 'undefined') Sounds.aiDone();
+if(btn) showPopupNear(btn, '🎲 Gemini bốc được: ' + nm, false);
+}catch(e){
+personaFillFromPreset(lockWorld);
+if(btn) showPopupNear(btn, '😅 Gemini đang bận, bốc tạm vai có sẵn. Thử lại sau nha!', true);
+}finally{
+if(btn){ btn.disabled = false; btn.innerHTML = oldLabel; }
+}
 }
 function notiPersonaFromForm(){
 return {
@@ -20149,7 +20212,6 @@ if (notiKeyInput) notiKeyInput.value = localStorage.getItem('Flashy_ai_key') || 
     document.querySelector(`input[name="alarm-name-mode"][value="${savedNameMode}"]`).checked = true;
     document.getElementById('noti-custom-name').value = savedCustomName;
 refreshNotiNameMode();
-notiPersonaFillDatalist();
 document.getElementById('noti-persona-name').value = alarm.personaName || '';
 document.getElementById('noti-persona-world').value = alarm.personaWorld || '';
 document.getElementById('noti-persona-call').value = alarm.personaCall || '';
@@ -20691,8 +20753,7 @@ daysGroup.style.display = (this.value === 'weekly' || this.value === 'custom') ?
 <div style="font-size:13px; font-weight:bold; color:var(--accent); margin-bottom:8px;">🎭 Gemini nhập vai nhân vật</div>
 <div class="form-group" style="margin-bottom:8px;">
 <label>🎭 Nhân vật muốn đóng vai</label>
-<input type="text" id="noti-persona-name" list="noti-persona-suggest" placeholder="VD: Gojo Satoru, Doraemon, Sherlock Holmes..." style="width:100%;" autocomplete="off" onchange="notiPersonaAutoWorld()">
-<datalist id="noti-persona-suggest"></datalist>
+<input type="text" id="noti-persona-name" placeholder="Nghĩ tên nhân vật bạn muốn — bất kỳ ai cũng được..." style="width:100%;" autocomplete="off">
 </div>
 <div class="form-group" style="margin-bottom:8px;">
 <label>🌍 Vũ trụ / Thế giới của nhân vật</label>
@@ -20711,7 +20772,7 @@ daysGroup.style.display = (this.value === 'weekly' || this.value === 'custom') ?
 <option value="gentle">🌸 Dịu dàng chữa lành</option>
 <option value="funny">🤡 Hài hước lầy lội</option>
 <option value="strict">📏 Nghiêm khắc hối thúc</option>
-<option value="tsundere">😤 Tsundere</option>
+<option value="tsundere">😤 Tsundere/làm giá</option>
 <option value="savage">🔥 Gắt cực mạnh</option>
 </select>
 </div>
@@ -20731,13 +20792,12 @@ daysGroup.style.display = (this.value === 'weekly' || this.value === 'custom') ?
 <div style="font-size:11px; color:#64748b; margin-top:6px; line-height:1.5;">💡 Học đều → nhân vật dịu dàng. Bỏ bê càng lâu → giọng càng gắt (5 cấp, vẫn đúng vai, không miệt thị con người).</div>
 </div>
 <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-<button type="button" class="btn-primary" onclick="notiPersonaRandom()" style="flex:1; padding:8px 12px; font-size:13px;">🎲 Random nhân vật</button>
+<button type="button" class="btn-primary" id="noti-persona-random" onclick="notiPersonaRandom(this)" style="flex:1; padding:8px 12px; font-size:13px;">🎲 Random nhân vật</button>
+
 <button type="button" class="btn-ai" id="noti-persona-test" onclick="notiPersonaPreview(this)" style="flex:1; padding:8px 12px; font-size:13px;">🧪 Nghe thử lời nhắc</button>
 </div>
 <div id="noti-persona-preview" style="display:none; margin-top:10px; padding:10px 12px; background:var(--card-bg); border:1px solid var(--accent); border-radius:10px; font-size:13px; line-height:1.6; color:#cbd5e1;"></div>
-<div style="font-size:11px; color:#64748b; margin-top:8px; line-height:1.5;">💡 Để trống tên nhân vật = Gemini nhắc kiểu mặc định như cũ. Nhập vai xong bấm 🧪 để "audition" trước khi lưu nha!</div>
-</div>
-<input type="text" id="noti-custom-name" placeholder="Ví dụ: Sếp ơi, 5 từ đang chờ ôn!" style="width:100%; display:none; margin-top:8px;">
+<div style="font-size:11px; color:#64748b; margin-top:8px; line-height:1.5;">💡 Để trống tên nhân vật = Gemini nhắc kiểu mặc định như cũ. Nhập vai xong bấm 🧪 để thử trước khi lưu nha!<br>💡 Có thể chỉ để tên nhân vật, Gemini sẽ đoán những thông tin còn lại.<br>💡 🎲 = Gemini tự bốc 1 nhân vật mới mỗi lần bấm (né vai vừa bốc). Điền sẵn 🌍 vũ trụ rồi bấm 🎲 thì Gemini chỉ bốc trong thế giới đó.</div><input type="text" id="noti-custom-name" placeholder="Ví dụ: Sếp ơi, 5 từ đang chờ ôn!" style="width:100%; display:none; margin-top:8px;">
 </div>
 
 <div style="position:relative; display:flex; gap:10px; margin-top:14px; flex-shrink:0; padding-top:12px; border-top:1px solid var(--border); z-index:10;">

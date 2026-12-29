@@ -19853,9 +19853,11 @@ const active = cb.checked && i <= st.level;
 return '<span title="' + esc(r.name) + '" style="flex:1; height:6px; border-radius:999px; background:' + (active ? RAGE_COLORS[i] : 'var(--border)') + ';"></span>';
 }).join('');
 }
-function buildRageLine(level){
-const r = RAGE_LADDER[Math.max(0, Math.min(4, level || 0))];
-return '\n😡 CƯỜNG ĐỘ THEO NGÀY BỎ BÊ: ' + r.text + '\n- Cấp này OVERRIDE tông giọng đã chọn, nhưng PHẢI giữ đúng vai nhân vật.';
+function buildRageLine(level, days){
+const lv = Math.max(0, Math.min(4, level || 0));
+const r = RAGE_LADDER[lv];
+return `- 😡 CƯỜNG ĐỘ THEO NGÀY BỎ BÊ (người học đã bỏ bê ${days || 0} ngày): ${r.text}
+- Cấp gắt này OVERRIDE tông giọng mặc định nhưng PHẢI giữ đúng vai; vẫn cấm xúc phạm nặng, cấm miệt thị con người.`;
 }
 function personaTeamOf(a){
 a = a || {};
@@ -19973,6 +19975,198 @@ function notiEditingPersonaPayload(){
 const pa = getAlarms().find(function(x){ return x.id === editingAlarmId; }) || {};
 return personaPayloadOf(pa);
 }
+
+
+
+/* ===== 📏 LUẬT NOTI DÙNG CHUNG — bê từ backend để 🧪 nghe thử khớp noti thật ===== */
+const NOTI_BAN_SWEAR = ['đù má','đù mẹ','đù mè','địt mẹ','địt','đéo','đờ mờ','đmm','đm','cmm','vcl','vleu','vl','cc','cl','cặc','cak','buồi','lồn','lòn','cứt','ỉa','đái','đít','vãi'];
+const NOTI_BAN_RUDE = ['mày','mầy','tao','chúng mày','tụi mày','bọn mày','tụi bay','tụi tao','chúng tao','bọn tao'];
+const NOTI_BAN_INSULT = ['ngu','ngu si','đần','đần độn','óc chó','óc lợn','óc heo','khốn nạn','khốn kiếp','súc sinh','súc vật','phế vật','đồ bỏ đi','thằng chó','chó chết','đồ chó','rác rưởi'];
+const NOTI_BAN_SEX = ['quan hệ tình dục','làm tình','giao cấu','giao hợp','thủ dâm','khoái cảm','cương cứng','xuất tinh','tinh dịch','dương vật','âm đạo','âm hộ','khỏa thân','khiêu dâm','dâm dục','gợi tình','sexy','nude','18+'];
+const NOTI_BAN_VIOLENCE = ['tự tử','tự sát','tự vẫn','cắt tay','rạch tay','giết chết','sát hại','thảm sát','xác chết','thi thể','treo cổ','nhảy lầu','bóp cổ','tra tấn','máu me','đổ máu','chết chóc','đi chết','chết đi','muốn chết','chết hết'];
+const NOTI_BAN_DRUG = ['ma túy','heroin','cocaine','cần sa','thuốc lắc','đập đá','phê thuốc','cá độ','cờ bạc','lô đề','số đề'];
+const NOTI_BAN_SLUR = ['bê đê','pê đê','đĩ','điếm','mọi rợ','thằng mọi','con mọi'];
+const NOTI_BAN_SPAM = ['KHẨN','KHẨN CẤP','CẤP BÁCH','CLICK NGAY','BREAKING NEWS','CHẤN ĐỘNG','TIN SỐC','SỐC'];
+const NOTI_BAN_EXEMPT = ['môi trường','tao nhã','tao nhân','mày râu','hôn nhân','hôn lễ','hôn phu','hôn thê','ấp ủ','ôm đồm','thơm tho','chết máy','chết lặng'];
+const NOTI_SAFE_RULES = `
+🛡️ HÀNG RÀO NGÔN TỪ (BẤT KHẢ XÂM PHẠM — dù vai diễn, tông giọng hay độ gắt yêu cầu gì cũng KHÔNG được vượt):
+- 🤬 CẤM chửi thề / tục tĩu: ${NOTI_BAN_SWEAR.join(', ')}.
+- 👥 CẤM đại từ thô / vô lễ: ${NOTI_BAN_RUDE.join(', ')}.
+- 🗯️ CẤM miệt thị, hạ nhục con người: ${NOTI_BAN_INSULT.join(', ')}.
+- 🔞 CẤM tình dục / gợi dục: ${NOTI_BAN_SEX.join(', ')}; và CẤM cảnh thân mật (môi, hôn, thơm, ôm, ấp, quấn quýt, hơi thở, giường, phòng ngủ, tắm, cơ thể nóng bỏng).
+- 🩸 CẤM chết chóc / tự hại / bạo lực: ${NOTI_BAN_VIOLENCE.join(', ')}; cấm đe dọa tính mạng, cấm hình ảnh máu me.
+- 💊 CẤM chất kích thích / tệ nạn: ${NOTI_BAN_DRUG.join(', ')}.
+- 🚷 CẤM từ miệt thị nhóm người: ${NOTI_BAN_SLUR.join(', ')}.
+- 📢 CẤM chữ giật gân IN HOA: ${NOTI_BAN_SPAM.join(', ')}.
+- 😤 Muốn gắt thì gắt bằng TÌNH HUỐNG và KHẨU KHÍ nhân vật (drama, hờn dỗi, thúc giục), tuyệt đối không xúc phạm người học.
+- 🧯 Nếu nghĩa của từ rơi vào vùng cấm, hãy bẻ lái sang hình ảnh đời thường vô tri (đồ vật, thời tiết, nấu ăn, sửa xe, dọn nhà) rồi mới cài từ gốc vào.`;
+function notiEscRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+const NOTI_BAN_ALL = [].concat(NOTI_BAN_SWEAR, NOTI_BAN_RUDE, NOTI_BAN_INSULT, NOTI_BAN_SEX, NOTI_BAN_VIOLENCE, NOTI_BAN_DRUG, NOTI_BAN_SLUR).sort(function(a,b){ return b.length - a.length; });
+const NOTI_BAN_RE = new RegExp('(^|[^\\p{L}\\p{N}_])(' + NOTI_BAN_ALL.map(notiEscRe).join('|') + ')($|[^\\p{L}\\p{N}_])', 'iu');
+const NOTI_SPAM_RE = new RegExp('(^|[^\\p{Lu}\\p{N}_])(' + NOTI_BAN_SPAM.map(notiEscRe).join('|') + ')($|[^\\p{Lu}\\p{N}_])', 'u');
+function notiBoMienTru(raw){
+let t = String(raw || '').replace(/\*/g, '').replace(/\[\[[^\]]*\]\]/g, ' ');
+NOTI_BAN_EXEMPT.forEach(function(p){ t = t.replace(new RegExp(notiEscRe(p), 'giu'), ' '); });
+return t;
+}
+function notiFindBanned(raw){
+const m = notiBoMienTru(raw).match(NOTI_BAN_RE);
+if(m) return m[2];
+const s = String(raw || '').match(NOTI_SPAM_RE);
+return s ? s[2] : '';
+}
+function notiSafeName(n){
+const s = String(n || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu, '').replace(/\s{2,}/g, ' ').trim();
+if(!s || notiFindBanned(s)) return '';
+return s.slice(0, 40);
+}
+function notiPrevVal(id, fb){
+const el = document.getElementById(id);
+return el ? el.value : (fb == null ? '' : fb);
+}
+function notiBuoiCua(h){ return h < 5 ? 'đêm khuya' : h < 12 ? 'buổi sáng' : h < 14 ? 'buổi trưa' : h < 18 ? 'buổi chiều' : 'buổi tối'; }
+function notiPreviewHour(){
+const el = document.getElementById('noti-time') || document.querySelector('#notif-settings-modal input[type="time"]');
+const m = el && el.value ? String(el.value).match(/^(\d{1,2}):/) : null;
+if(m) return Math.max(0, Math.min(23, parseInt(m[1], 10)));
+return new Date().getHours();
+}
+function notiPreviewLang(multi){
+const raw = (typeof notiFrontLangName === 'function') ? notiFrontLangName(multi) : '';
+return String(raw || '').replace(/^[^\p{L}]+/u, '').trim();
+}
+function notiPreviewPool(multi){
+const ids = notiScopeIds(multi || 'all');
+const now = Date.now();
+return (typeof vocab !== 'undefined' ? vocab : []).filter(function(v){
+if(!v || !v.word) return false;
+const nr = Number(v.nextReview) || 0;
+if(!(nr > 0 && nr <= now + 86400000)) return false;
+if(ids === null) return true;
+return ids.length ? ids.indexOf(v.multi || '') >= 0 : !v.multi;
+});
+}
+function notiPreviewVip(pool){
+let recent = [];
+try{ recent = JSON.parse(localStorage.getItem('Flashy_noti_preview_vip') || '[]') || []; }catch(e){}
+let fresh = pool.filter(function(w){ return recent.indexOf(w.word) < 0; });
+if(fresh.length < 2) fresh = pool;
+const vip = fresh.slice().sort(function(){ return 0.5 - Math.random(); }).slice(0, Math.min(2, fresh.length));
+try{ localStorage.setItem('Flashy_noti_preview_vip', JSON.stringify(recent.concat(vip.map(function(w){ return w.word; })).slice(-40))); }catch(e){}
+return vip;
+}
+function notiChonMotNghia(w){
+const raw = String(w.definition || '').replace(/\[.*?\]/g, '').replace(/<[^>]*>/g, '').trim().slice(0, 300);
+const cac = raw.split(/\n+|(?=[①-⑳])/).map(function(s){ return s.trim(); }).filter(Boolean);
+const chot = cac.length ? cac[Math.floor(Math.random() * cac.length)] : raw;
+return chot.replace(/^[①-⑳]\s*/, '').trim();
+}
+function notiCoBangChung(bodyText, nghia){
+const story = bodyText.replace(/\([^)]{0,40}\)/g, ' ').toLowerCase();
+const frag = String(nghia || '').toLowerCase().split(/[,;/]+/).map(function(s){ return s.trim(); }).filter(function(s){ return s.length >= 4; });
+if(frag.some(function(f){ return story.includes(f); })) return true;
+const keys = String(nghia || '').toLowerCase().split(/[^a-zà-ỹ]+/).filter(function(s){ return s.length >= 3; });
+return keys.some(function(k){ return new RegExp('(^|[^a-zà-ỹ])' + k + '($|[^a-zà-ỹ])').test(story); });
+}
+function notiFunFallback(count, wordListOnly, tenNgonNgu, maxW, personaName){
+const w = wordListOnly.join(' và ');
+const hm = (maxW > 0 && maxW < count) ? ' (chỉ ôn ' + maxW + ' từ thôi nhé)' : '';
+if(personaName){
+const ten = String(personaName);
+const mauVai = [
+'🎭 ' + ten + ': "' + w + '" và ' + count + ' từ ' + tenNgonNgu + ' đang đợi cậu' + hm + ', mở Flashy ôn ngay đi!',
+'🎭 ' + ten + ' nhắc: còn ' + count + ' từ ' + tenNgonNgu + ' sắp bay màu, cứu "' + w + '" trước đã' + hm + '!',
+'🎭 ' + ten + ': tớ điểm danh ' + count + ' từ ' + tenNgonNgu + ', thấy thiếu "' + w + '" đó, quay lại ôn nhé' + hm + '!'
+];
+return mauVai[Math.floor(Math.random() * mauVai.length)].replace(/\s{2,}/g, ' ');
+}
+const mau = [
+'🚨 ' + w + ' và ' + count + ' từ ' + tenNgonNgu + ' khác đang pack hành lý rời khỏi não' + hm + '!',
+'🏥 Bác sĩ từ vựng: ' + w + ' và ' + count + ' bệnh nhân ' + tenNgonNgu + ' cần truyền kiến thức gấp' + hm + '!',
+'🎮 Quest khẩn: giải cứu ' + w + ' và ' + count + ' từ ' + tenNgonNgu + ' khỏi trạng thái CRITICAL' + hm + '!',
+'💔 ' + w + ' nhắn: "người ơi đừng quên tui và ' + count + ' từ ' + tenNgonNgu + ' kia' + hm + '..."',
+'🧠 Não quá tải: ' + w + ' và ' + count + ' từ ' + tenNgonNgu + ' cần ôn ngay kẻo bay màu' + hm + '!'
+];
+return mau[Math.floor(Math.random() * mau.length)].replace(/\s{2,}/g, ' ');
+}
+function notiKiemTraLoiThoai(text, ctx){
+const lower = text.toLowerCase();
+const loi = [];
+if(!(text.length >= 20 && text.length <= 250)) loi.push('độ dài ' + text.length + ' (cần 20–250)');
+if(!/[.!?…]/.test(text)) loi.push('thiếu dấu . ! ? …');
+if(!ctx.vip.every(function(w){ return lower.includes(String(w).toLowerCase()); })) loi.push('thiếu từ gốc trong ngoặc kép');
+if(!text.includes(String(ctx.count))) loi.push('thiếu số từ ' + ctx.count);
+if(ctx.lang && !lower.includes(ctx.lang.toLowerCase())) loi.push('thiếu tên ngôn ngữ');
+if(ctx.hour >= 12 && /\d{1,2}\s*h\s*sáng/i.test(text)) loi.push('sai buổi theo giờ');
+const ban = notiFindBanned(text);
+if(ban) loi.push('dính từ cấm “' + ban + '”');
+if(/(môi(?! trường)|\bhôn\b|quấn quýt|hơi thở|giường ngủ|phòng ngủ|ôm ấp|nóng bỏng|gợi cảm|quyến rũ|thổn thức)/i.test(notiBoMienTru(text))) loi.push('dính hình ảnh gợi cảm');
+return loi;
+}
+function notiBuildPrompt(o){
+const buoi = notiBuoiCua(o.hour);
+const p = o.persona;
+const personaRules = p ? `
+- 🎭 VAI DO NGƯỜI HỌC CHỌN (ưu tiên cao nhất, CẤM đổi vai): giữ đúng khẩu khí "${p.name}"${p.rotate ? ' — hôm nay hệ thống bốc vai này trong đội ' + p.total + ' vai, diễn cho ra chất riêng' : ''}.
+- 🚫 Cấm tự nhận là AI/Gemini, cấm giải thích mình đang đóng vai, cấm lời dẫn kiểu "với tư cách là...".
+- ✅ Dù nhập vai vẫn PHẢI đủ: buổi trong ngày, đúng ${o.count} từ, ngôn ngữ lớp học, 2 từ gốc trong ngoặc kép và mã [[DET:x,y]] ở cuối.
+${p.rageLine || ''}` : '';
+const moDauVai = p
+? `🎭 Người học đã chọn vai cho bạn. NHẬP VAI TUYỆT ĐỐI, không được đổi vai:\n${o.roleText}`
+: `Bạn là diễn viên method-acting, hôm nay NHẬP VAI 100%: ${o.roleText}`;
+return `${moDauVai}
+
+🎬 NHIỆM VỤ: Viết ĐÚNG 1 dòng push notification (≤240 ký tự) bằng THỔ NGỮ của nhân vật, đòi người dùng mở app Flashy ôn từ ngay.
+
+🧳 ĐẠO CỤ (nghĩa tiếng Việt chỉ là TÀI LIỆU THAM KHẢO để bạn dựng cảnh, từ ngoại ngữ chỉ là "khách mời"):
+- 2 từ chính kèm nghĩa: ${o.vipWords}
+- 📊 Số từ cần ôn lần này: ${o.count} từ (bắt buộc nhắc đúng con số này trong lời thoại, CẤM nhắc bất kỳ con số nào khác về số lượng từ).
+${o.lang ? '- Ngôn ngữ từ gốc của lớp học: ' + o.lang + ' (phải lộ diện tinh tế trong lời thoại)' : ''}
+- 🕐 Đồng hồ thật của người nhận (GMT+7): ${o.hour} giờ, tức là ${buoi}.
+
+⚠️ CHỈ ĐẠO DIỄN XUẤT:${personaRules}
+- 🕐 Bám đồng hồ: mọi mốc thời gian trong lời thoại phải khớp ${o.hour} giờ (${buoi}); nếu mô tả vai có mốc giờ cố định lệch giờ thật (vd "2h sáng") thì PHẢI nói lái theo giờ thật, cấm bê mốc giờ của vai vào lời thoại.
+- 🧠 NGHĨA CHỈ LÀ TÀI LIỆU THAM KHẢO: nghĩa tiếng Việt kèm mỗi từ chỉ để bạn hiểu từ nói về gì, rồi tự dệt cảnh bằng hình ảnh/tình huống gợi đúng nghĩa đó (vd: nghĩa "đến trễ" + "tìm kiếm" → dựng cảnh muộn giờ rồi lật tung nhà soi đèn pin). Được phép dùng lại từ ngữ của nghĩa thật tự nhiên trong truyện nếu mượt. CẤM chèn ngoặc đơn giải nghĩa sau từ, cấm đọc nghĩa kiểu trả bài khô khan. Chuyện kể bằng tiếng Việt mượt như người thật nói, người chưa học từ vẫn hiểu và cười được.
+- 🚫 CẤM NHÉT TỪ THÔ: tuyệt đối không cắm TRẦN từ ngoại ngữ (thiếu ngoặc kép hoặc thiếu cụm nghĩa tiếng Việt đứng ngay trước) vào giữa câu tiếng Việt như động từ/danh từ (kiểu "lướt TikTok mà 遅れます 5 từ" là thảm họa); không lấy từ làm nhân vật/chủ ngữ của câu.
+- 📌 GẮN TỪ KIỂU KHÁCH MỜI: nhắc tên đúng 2 từ đó MỘT lần duy nhất, đặt trong ngoặc kép và đứng NGAY SAU cụm nghĩa tiếng Việt tương ứng (xem 3 ví dụ mẫu bên dưới); KHÔNG tự kèm ngoặc đơn giải nghĩa ngay sau từ — nghĩa phải tan vào cảnh diễn, không xuất hiện dưới dạng gloss khô khan.
+- 🕵️ MÃ HẬU TRƯỜNG BÍ MẬT: cuối lời thoại gắn thêm mã [[DET:x,y]] với x, y lần lượt cho 2 từ chính theo thứ tự, mỗi cái là 0 hoặc 1: 1 = bạn ĐÃ dùng nghĩa của từ đó làm chất liệu dựng câu chuyện, 0 = chưa dệt được nghĩa đó. Mã chỉ hệ thống đọc, người dùng không thấy, cấm giải thích mã.
+- Mở miệng câu đầu là nhận ra ngay đang đóng vai nào: dùng khẩu ngữ/thuật ngữ nghề của vai.
+- 🪽 DỆT TINH TẾ: nhắc khéo ngôn ngữ lớp học và số từ điểm danh ngay TRONG lời thoại theo đúng giọng vai; cấm liệt kê khô khan kiểu báo cáo ở cuối câu.
+- Hài NHẸ NHÀNG kiểu bạn hiền trêu nhau; drama tối đa ở mức "hờn dỗi"; 1-2 emoji đúng chỗ.
+- 👥 XƯNG HÔ: CẤM tuyệt đối đại từ thô "mày", "tao", "chúng mày", "tụi bay","tụi tao",...
+- 🚫 VẠCH ĐỎ TUYỆT ĐỐI: cấm mọi hình ảnh chết chóc / nguy hiểm tính mạng; cấm đe dọa gây hoảng loạn thật; cấm văng đại từ thô (mày/tao/chúng mày) dưới mọi biến thể.
+- 🛑 CẤM GỢI DỤC / GỢI CẢM: cấm mọi hình ảnh thân mật hoặc dễ hiểu lầm tình ái (môi, hôn, thơm, ôm, ấp, quấn quýt, hơi thở, giường, phòng ngủ, tắm, kẹo ngọt dính người, cơ thể nóng bỏng); nghĩa từ mà là chất lỏng/chất bôi (mưa, dầu, mỡ, ướt, trơn) thì CẤM cho dính lên người, da, tóc, quần áo — chỉ được rơi vào đồ vật, sân vườn, nồi niêu, máy móc.
+- 🧊 Đạo cụ cơ thể người là vùng cấm: cấm mượn thân thể/cảm giác da thịt làm cảnh; bẻ lái sang cảnh đời thường vô tri (nấu ăn, thời tiết, sửa xe, dọn nhà, đi học muộn).
+- Vai có màu tối thì CHỈ mượn giọng nói, phải bẻ nội dung sang hướng ấm áp đáng yêu.
+- CẤM từ khóa dễ dính spam: "KHẨN", "CẤP BÁCH", "CLICK NGAY", "BREAKING NEWS", "CHẤN ĐỘNG".
+- Cấm chép nguyên văn ví dụ trong mô tả vai và 3 ví dụ mẫu bên dưới.
+${NOTI_SAFE_RULES}
+
+🎓 VÍ DỤ MẪU (HỌC CÁCH NEO "NGHĨA" SÁT "TỪ GỐC" & TUÂN THỦ MỌI LUẬT LỆ):
+
+👉 Ví dụ 1 (Vai Bác sĩ | 8h sáng | 5 từ | Tiếng Nhật):
+- Đạo cụ: "見ます" [khám (bệnh)] và "探します" [tìm, tìm kiếm (vật bị mất)].
+- ✅ Lời thoại ĐÚNG: Sáng nay bác sĩ mở cửa khám bệnh "見ます", cả 5 từ Tiếng Nhật đã xếp hàng chờ, ai lỡ rơi mất chìa khóa thì cứ lục tung nhà tìm kiếm "探します", rồi bác sĩ kê đơn ôn nhẹ nhàng là khỏe ngay! 💊 [[DET:1,1]]
+👉 Ví dụ 2 (Vai Game thủ | 13h trưa | 10 từ | Tiếng Nhật):
+- Đạo cụ: "遅れる" [đến trễ] và "急ぐ" [vội vã].
+- ✅ Lời thoại ĐÚNG: ⚠️ QUEST TRƯA NAY: cậu đang đến trễ "遅れる" giờ điểm danh, 10 từ Tiếng Nhật còn kẹt ở cửa ải, phải thật vội vã "急ぐ", chạy nước rút ôn xong mới nhận được thưởng! 🎮 [[DET:1,1]]
+
+👉 Ví dụ 3 (Vai Người yêu cũ | 20h tối | 8 từ | Tiếng Nhật):
+- Đạo cụ: "捨てる" [vứt bỏ] và "拾う" [nhặt lên].
+- ✅ Lời thoại ĐÚNG: Tối nay tớ thấy cậu ném phăng đống 8 từ Tiếng Nhật vào thùng rác, vứt bỏ "捨てる" không thương tiếc, rồi lại lật đật nhặt lên "拾う", ôn lại đàng hoàng đi, không là tớ dỗi đó! 🥺 [[DET:1,1]]
+
+💡 BÀI HỌC RÚT RA TỪ VÍ DỤ:
+1. DỰNG CẢNH BẰNG HÌNH ẢNH / TỪ GẦN NGHĨA của nghĩa tiếng Việt, kẹp từ gốc trong ngoặc kép ngay sau (vd: nghĩa là thuốc → viết: uống thuốc "薬" đúng giờ); nghĩa chỉ là tham khảo để dựng cảnh, CẤM chèn ngoặc đơn giải nghĩa trong lời thoại.
+2. PHẢI NHẮC ĐỦ: Buổi trong ngày (Sáng/Trưa/Chiều/Tối/Đêm khuya, đúng theo đồng hồ thật ở trên), Số từ cần ôn, Ngôn ngữ lớp học.
+3. Xưng hô lịch sự (cậu/tớ, anh/em), chốt câu bằng mã [[DET:1,1]].
+
+- Chỉ trả về lời thoại kèm mã [[DET:x,y]] ở cuối, 1 dòng, không markdown, không giải thích.
+`;
+}
+
+
+
+
 async function notiPersonaPreview(btn){
 const box = document.getElementById('noti-persona-preview');
 const p = notiPersonaFromForm();
@@ -19987,41 +20181,81 @@ box.style.display = 'block'; box.style.borderColor = '#ef4444';
 box.innerHTML = '🚨 Chưa có Gemini API Key — dán key vào ô 🔑 phía trên rồi thử lại nha!';
 return;
 }
-const multi = document.getElementById('noti-multiverse').value || 'all';
+const multi = notiPrevVal('noti-multiverse', 'all') || 'all';
 const rotate = !!p.personaRotate && team.length > 1;
 const pick = rotate ? team[Math.floor(Math.random() * team.length)] : team[0];
 const st = notiRageCompute(multi);
 const rageOn = !!p.personaRage;
+const hour = notiPreviewHour();
+const lang = notiPreviewLang(multi);
+let pool = notiPreviewPool(multi);
+const maxW = parseInt(notiPrevVal('noti-max-words', '0'), 10) || 0;
+if(maxW > 0 && pool.length > maxW) pool = pool.slice().sort(function(){ return 0.5 - Math.random(); }).slice(0, maxW);
+if(!pool.length){
+box.style.display = 'block'; box.style.borderColor = '#f59e0b';
+box.innerHTML = '💤 Phạm vi này chưa có từ nào tới hạn trong 24h — backend cũng sẽ bỏ qua, không gửi noti. Đổi 🌌 Multiverse hoặc ôn thêm từ rồi thử lại nha!';
+return;
+}
+const vip = notiPreviewVip(pool);
+const nghia = new Map(vip.map(function(w){ return [w.word, notiChonMotNghia(w)]; }));
+const vipWords = vip.map(function(w){
+const ng = (nghia.get(w.word) || '').slice(0, 40);
+return '"' + w.word + '" [nghĩa tham khảo: ' + (ng || 'vũ trụ chưa khai sáng') + ']';
+}).join(' và ');
+const count = pool.length;
+const prompt = notiBuildPrompt({
+roleText: personaBriefOf(pick),
+persona: { name: pick.name, rotate: rotate, total: team.length, rageLine: rageOn ? buildRageLine(st.level, st.days) : '' },
+vipWords: vipWords, count: count, lang: lang, hour: hour
+});
 btn.disabled = true;
 box.style.display = 'block'; box.style.borderColor = 'var(--accent)';
 box.innerHTML = '<span class="ai-spinner"></span> ' + esc(pick.name) + ' đang soạn lời nhắc' + (rageOn ? ' ở cấp ' + st.level + '/4' : '') + '...';
 try{
-const ids = notiScopeIds(multi);
-const now = Date.now();
-const pool = vocab.filter(function(v){
-if(!v || !v.nextReview || v.nextReview > now + 86400000) return false;
-if(ids === null) return true;
-return ids.length ? ids.indexOf(v.multi) >= 0 : !v.multi;
-});
-const n = pool.length || 3;
-const samples = (pool.length ? pool : vocab).slice(0, 3).map(function(v){ return v.word; }).join(', ');
-const prompt = personaBriefOf(pick) + (rageOn ? buildRageLine(st.level) : '')
-+ '\n\nNHIỆM VỤ: Người học sắp quên ' + n + ' từ vựng' + (samples ? ' (ví dụ: ' + samples + ')' : '')
-+ (rageOn ? ', đã bỏ bê ' + st.days + ' ngày' : '')
-+ '. Viết ĐÚNG 1 lời nhắc quay lại ôn bài theo vai trên. Chỉ trả về lời nhắc, không tiêu đề, không ngoặc kép, không giải thích.';
+let body = '', hardLoi = ['AI chưa trả lời'], detOk = false, usedFallback = false;
+for(let lan = 1; lan <= 2; lan++){
 const g = await geminiText(prompt);
-const msg = String(g || '').trim().replace(/^["“”']+|["“”']+$/g, '');
-if(msg){
-const tags = (rotate ? '🔀 random 1/' + team.length + ' vai' : '')
-+ (rageOn ? (rotate ? ' · ' : '') + RAGE_LADDER[st.level].icon + ' cấp ' + st.level + '/4 · bỏ bê ' + st.days + ' ngày' : '');
-box.innerHTML = '<div style="font-size:11px; color:var(--accent); font-weight:bold; margin-bottom:6px;">🎭 ' + esc(pick.name) + (pick.world ? ' · ' + esc(pick.world) : '') + '</div>'
-+ (tags ? '<div style="font-size:10px; color:#94a3b8; margin-bottom:6px;">' + esc(tags) + '</div>' : '')
-+ '<div style="white-space:pre-wrap;">' + esc(msg) + '</div>';
-if(typeof Sounds !== 'undefined') Sounds.aiDone();
-} else {
-box.style.borderColor = '#f59e0b';
-box.innerHTML = '😅 Gemini đang bận hoặc hết lượt. Thử lại sau vài giây nha!';
+let text = String(g || '').replace(/\*/g, '').trim();
+let det = null;
+const dm = text.match(/\[\[DET:([01])\s*,?\s*([01])?\]\]\s*$/);
+if(dm) det = [dm[1] === '1', dm[2] === undefined ? null : dm[2] === '1'];
+text = text.replace(/\[\[DET:[01]\s*,?\s*[01]?\]\]/g, '').trim().replace(/^["“”']+|["“”']+$/g, '');
+if(!text){ hardLoi = ['AI trả về rỗng']; body = ''; continue; }
+const loi = notiKiemTraLoiThoai(text, { vip: vip.map(function(w){ return w.word; }), count: count, lang: lang, hour: hour });
+if(loi.length){
+console.warn('✂️ [Nghe thử] lượt ' + lan + ' bị loại: ' + loi.join(' · ') + ' → "' + text + '"');
+hardLoi = loi; body = ''; continue;
 }
+body = text; hardLoi = [];
+detOk = vip.every(function(w, i){
+return (det && det[i] !== null && det[i] !== undefined) ? det[i] : notiCoBangChung(text, nghia.get(w.word) || '');
+});
+if(detOk) break;
+console.warn('🪞 [Nghe thử] lượt ' + lan + ' chưa dệt đủ nghĩa 2 từ, viết lại...');
+}
+if(!body){
+usedFallback = true;
+body = notiFunFallback(count, vip.map(function(w){ return w.word; }), lang, 0, notiSafeName(pick.name));
+}
+const tenVai = notiSafeName(pick.name);
+const title = (tenVai || 'Flashy') + ' đã gửi cho bạn 1 tin nhắn';
+const meta = ['🎭 ' + pick.name + (pick.world ? ' · ' + pick.world : ''),
+(rotate ? '🔀 1/' + team.length + ' vai' : ''),
+(rageOn ? RAGE_LADDER[st.level].icon + ' cấp ' + st.level + '/4 · bỏ bê ' + st.days + ' ngày' : ''),
+'⏰ ' + hour + 'h (' + notiBuoiCua(hour) + ')',
+'🔢 ' + count + ' từ',
+(lang ? '🌐 ' + lang : '')].filter(Boolean).join(' · ');
+const badge = usedFallback
+? '<span style="color:#f59e0b;">⚠️ AI không đạt chuẩn → đây là câu dự phòng backend sẽ gửi</span>'
+: (detOk ? '<span style="color:#10b981;">✅ Đạt chuẩn y như noti thật</span>'
+: '<span style="color:#f59e0b;">⚠️ Nghĩa 2 từ chưa dệt đủ — backend sẽ bắt viết lại lượt nữa</span>');
+box.innerHTML = '<div style="font-size:10px; color:#94a3b8; margin-bottom:6px; line-height:1.5;">' + esc(meta) + '</div>'
++ '<div style="padding:10px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--border);">'
++ '<div style="font-weight:bold; font-size:13px; color:#e2e8f0; margin-bottom:4px;">' + esc(title) + '</div>'
++ '<div style="font-size:13px; line-height:1.6; white-space:pre-wrap;">' + esc(body) + '</div></div>'
++ '<div style="font-size:11px; margin-top:6px;">' + badge + '</div>'
++ (usedFallback && hardLoi.length ? '<div style="font-size:11px; color:#64748b; margin-top:4px; line-height:1.5;">Lý do: ' + esc(hardLoi.join(' · ')) + '</div>' : '');
+if(typeof Sounds !== 'undefined') Sounds.aiDone();
 }catch(e){
 box.style.borderColor = '#ef4444';
 box.innerHTML = '⚠️ Lỗi khi nghe thử: ' + esc(e.message || e);

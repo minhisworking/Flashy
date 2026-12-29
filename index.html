@@ -19625,7 +19625,7 @@ const isOpen = parts[0].style.display !== 'none';
 const open = (typeof force === 'boolean') ? force : !isOpen;
 parts.forEach(function(el){
 if(open){
-el.style.display = el.getAttribute('data-pdisp') || '';
+if(el.hasAttribute('data-pdisp')) el.style.display = el.getAttribute('data-pdisp');
 }else{
 if(!el.hasAttribute('data-pdisp')) el.setAttribute('data-pdisp', el.style.display || '');
 el.style.display = 'none';
@@ -20796,14 +20796,13 @@ daysGroup.style.display = (this.value === 'weekly' || this.value === 'custom') ?
 <button type="button" class="ai-key-toggle" onclick="var i=$('noti-ai-key'); var m=i.classList.contains('revealed'); i.classList.toggle('revealed', !m); this.textContent=m?'🙈':'👁️';">🙈</button>
 </div>
 
-
+<input type="text" id="noti-custom-name" placeholder="Nhập câu nhắc của bạn..." style="width:100%; display:none;">
 
 <div id="alarm-gemini-note" style="font-size:12px; color:#94a3b8; background:var(--bg); padding:10px; border-radius:8px; border-left:3px solid var(--accent);">
 💡 Gemini tự soạn lời nhắc theo số từ sắp quên — hoặc cho Gemini <b>nhập vai nhân vật</b> bên dưới 👇
 </div>
 <div id="alarm-persona-box" style="margin-top:8px; padding:12px; background:var(--bg); border:1px solid var(--border); border-radius:10px;">
-<div id="noti-persona-head" role="button" tabindex="0" aria-expanded="true" onclick="togglePersonaBox()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();togglePersonaBox();}" onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'" style="display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; font-size:13px; font-weight:bold; color:var(--accent); padding:2px 0;">
-<span id="noti-persona-caret" style="display:inline-block; font-size:11px; transition:transform .22s ease;">▼</span>
+
 <div id="noti-persona-head" role="button" tabindex="0" aria-expanded="true" onclick="togglePersonaBox()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();togglePersonaBox();}" style="display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; font-size:13px; font-weight:bold; color:var(--accent); padding:2px 0; margin-bottom:6px;">
 <span id="noti-persona-caret" style="display:inline-block; font-size:11px; transition:transform .22s ease;">▼</span>
 <span>🎭 Gemini nhập vai nhân vật</span>
@@ -20811,7 +20810,7 @@ daysGroup.style.display = (this.value === 'weekly' || this.value === 'custom') ?
 </div>
 
 <div style="font-size:11px; color:#64748b; margin-bottom:10px; line-height:1.5;">💡 Để trống tên nhân vật = Gemini nhắc kiểu mặc định như cũ. Nhập vai xong bấm 🧪 để thử trước khi lưu nha!<br>💡 Có thể chỉ để tên nhân vật, Gemini sẽ đoán những thông tin còn lại.
-
+</div>
 
 <div class="form-group" style="margin-bottom:8px;">
 <label>🎭 Nhân vật muốn đóng vai</label>
@@ -20860,6 +20859,14 @@ daysGroup.style.display = (this.value === 'weekly' || this.value === 'custom') ?
 </div>
 <div id="noti-persona-preview" style="display:none; margin-top:10px; padding:10px 12px; background:var(--card-bg); border:1px solid var(--accent); border-radius:10px; font-size:13px; line-height:1.6; color:#cbd5e1;"></div>
 <div style="font-size:11px; color:#64748b; margin-top:8px; line-height:1.5;">💡 🎲 = Gemini tự bốc 1 nhân vật mới mỗi lần bấm (né vai vừa bốc). Điền sẵn 🌍 vũ trụ rồi bấm 🎲 thì Gemini chỉ bốc trong thế giới đó.</div>
+
+
+
+
+</div>
+</div>
+
+
 
 <div style="position:relative; display:flex; gap:10px; margin-top:14px; flex-shrink:0; padding-top:12px; border-top:1px solid var(--border); z-index:10;">
 <div id="noti-save-toast" style="display:none; position:absolute; bottom:calc(100% + 6px); left:0; right:0; z-index:70; background:#10b981; color:#fff; padding:10px 14px; border-radius:8px; font-size:13px; font-weight:bold; text-align:center; box-shadow:0 4px 12px rgba(16,185,129,.4);"></div>

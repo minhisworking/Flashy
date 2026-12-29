@@ -506,25 +506,30 @@ function coBangChungLocal(bodyText, nghia) {
 }
 
 // 🪞 MIRROR LƯỢT 2: trọng tài Gemini đọc truyện và phán nghĩa đã dệt chưa (tính cả đồng nghĩa/paraphrase, BỎ QUA ngoặc đơn)
-async function kiemTraDet(apiKey, bodyText, vipList, nghiaChot) {
+async function kiemTraDet(apiKey, bodyText, vipList, nghiaChot, toneKey) {
     const ds = vipList.map((w, i) => `${i + 1}. "${w.word}" — nghĩa: ${nghiaChot.get(w.word) || 'chưa rõ'}`).join('\n');
+    const t = TONE_KIT[String(toneKey || '')];
+    const nhiemVuTone = t ? `
+NHIỆM VỤ 2 — chấm chất giọng: câu trên có diễn đúng chất này không: "${t.act}"
+Trả 1 nếu đúng chất (thái độ, nhịp câu, cách mở đầu khớp); trả 0 nếu giọng trung tính, lệch chất, hoặc câu dán nhãn phong cách / kể mình đang diễn.` : '';
+    const maTra = t ? '[[CHK:x,y]] [[TONE:1]]' : '[[CHK:x,y]]';
     const prompt = `Bạn là trọng tài chấm chữ, cực nghiêm nhưng công tâm.
 Dưới đây là 1 câu push notification và danh sách từ kèm nghĩa tiếng Việt.
 HÃY BỎ QUA mọi đoạn trong ngoặc đơn (...) của câu.
 Với mỗi từ theo thứ tự: trả 1 nếu câu ĐÃ diễn đạt nghĩa của từ đó bằng đúng từ đó, hoặc từ đồng nghĩa / gần nghĩa / hình ảnh paraphrase; trả 0 nếu chưa hề đụng tới nghĩa đó.
 CÂU: ${bodyText}
 DANH SÁCH:
-${ds}
-Chỉ trả về đúng mã [[CHK:x,y]] (x, y là 0 hoặc 1 theo thứ tự từ, cách nhau dấu phẩy). Cấm giải thích.`;
+${ds}${nhiemVuTone}
+Chỉ trả về đúng mã ${maTra} (x, y là 0 hoặc 1 theo thứ tự từ, cách nhau dấu phẩy). Cấm giải thích.`;
 
     const text = await geminiCall(apiKey, prompt, { label: 'Mirror', maxOutputTokens: 256 });
     const m = (text || '').match(/\[\[CHK:\s*([01,\s]+)\]\]/);
-    if (m) {
-        const flags = m[1].split(',').map(s => s.trim() === '1');
-        console.log(`🪞 [Mirror] phán: ${JSON.stringify(flags)}`);
-        return flags;
-    }
-    return null;
+    if (!m) return null;
+    const det = m[1].split(',').map(s => s.trim() === '1');
+    const tm = (text || '').match(/\[\[TONE:\s*([01])\]\]/);
+    const tone = t ? (tm ? tm[1] === '1' : true) : true;
+    console.log(`🪞 [Mirror] nghĩa=${JSON.stringify(det)} · tông=${tone ? 'đạt' : 'lệch'}`);
+    return { det, tone };
 }
 
 
@@ -1047,7 +1052,9 @@ dueWords = [...chuaGui, ...daGuiRoi].slice(0, maxW);
                             bodyText = gemKetQua.text;
 
                             if (gemKetQua.isFallback) break;
-                            trongTai = await kiemTraDet(userData.geminiKey, bodyText, vipList, nghiaChot);
+                                                        const phan = await kiemTraDet(userData.geminiKey, bodyText, vipList, nghiaChot, personaArg ? personaArg.tone : '');
+                            trongTai = phan ? phan.det : null;
+                            const toneDat = phan ? phan.tone : true;
                             if (trongTai === null) {
                                 const selfReport = gemKetQua.detFlags;
                                 trongTai = (Array.isArray(selfReport) && selfReport.length === vipList.length)
@@ -1055,9 +1062,8 @@ dueWords = [...chuaGui, ...daGuiRoi].slice(0, maxW);
                                     : vipList.map(w => coBangChungLocal(bodyText, nghiaChot.get(w.word) || ''));
                                 console.warn('🪞 [Mirror] trọng tài ngủ quên, dùng lời khai tác giả:', JSON.stringify(trongTai));
                             }
-                            if (trongTai.every(Boolean)) break;
-                            console.warn(`🪞 [Mirror] lượt ${lan} chưa ổn (phán: ${JSON.stringify(trongTai)}), viết lại...`);
-                        }
+                            if (trongTai.every(Boolean) && toneDat) break;
+                            console.warn(`🪞 [Mirror] lượt ${lan} chưa đạt (nghĩa: ${JSON.stringify(trongTai)} · tông: ${toneDat ? 'đạt' : 'lệch'}), viết lại...`);}
                         if (roleIndex >= 0) userData.lastRoleIndex = roleIndex;
                     }
 

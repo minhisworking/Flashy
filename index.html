@@ -19695,53 +19695,43 @@ const PERSONA_PRESETS = [
 { name:'Deadpool', world:'Marvel (phim/truyện tranh)', call:'bạn hiền' },
 { name:'Severus Snape', world:'Harry Potter (tiểu thuyết/phim)', call:'trò' }
 ];
-/* ===== 🎚️ TONE KIT — tông giọng là ràng buộc cứng, không còn là gợi ý ===== */
+/* ===== 🎚️ TONE KIT — chỉ đạo diễn xuất, KHÔNG dán nhãn, KHÔNG ép từ khóa ===== */
+const TONE_META_BAN = ['tông giọng','giọng điệu','phong cách','vai diễn','nhập vai','kịch bản','method-acting','method acting','tấu hài','chữa lành','lầy lội','lầy','hài hước','dịu dàng','nghiêm khắc','tsundere','làm giá','gắt cực mạnh','gắt','cà khịa','roast','punchline','catchphrase','vibe','flex','meme','gen z','genz','ét ô ét','slay','lời nhắc','thông báo'];
 const TONE_KIT = {
 gentle: {
 label: 'Dịu dàng chữa lành',
-brief: 'Dịu dàng, chữa lành, nói nhỏ nhẹ như dỗ dành; không chê trách, không hối thúc gắt.',
-beats: 'Nhịp 1: trấn an. Nhịp 2: mời ôn thật nhẹ, kết bằng một lời động viên ấm.',
-must: 'BẮT BUỘC ≥1 từ dịu: "nhẹ nhàng", "từ từ", "chậm rãi", "không sao", "ổn mà", "ngoan", "thương", "nhé", "nha".',
-avoid: 'CẤM ra lệnh gắt, CẤM cà khịa, CẤM đếm tội.',
-sample: 'Tối nay mình ngồi lại thật nhẹ nhàng nhé, 10 từ Tiếng Nhật chỉ cần nhớ "覚える" từng chút thôi, đừng để quên "忘れる" mất công, tớ thương cậu lắm đó! 🌸 [[DET:1,1]]',
-re: /(nhẹ nhàng|từ từ|chậm rãi|không sao|ổn mà|ngoan|thương|nhé|nha|🌸|🫶)/i,
-bad: /(lập tức|ngay đi|hết cứu|tỉnh lại|chậc|hừ|đừng viện cớ)/i
+act: 'Nói như đang dỗ một người bạn đã mệt: hạ giọng, ghi nhận cố gắng của họ trước, rồi mời ôn thật nhẹ, không trách móc.',
+beats: 'Nhịp 1: một lời trấn an hoặc ghi nhận. Nhịp 2: rủ ôn nhẹ kèm một lời động viên ấm.',
+avoid: 'CẤM ra lệnh, CẤM đếm tội, CẤM hù dọa.',
+sample: 'Tối nay cậu đã vất vả rồi, 10 từ Tiếng Nhật mình ngồi lại từ từ thôi, nhớ "覚える" một chút cũng quý, đừng để "忘れる" trôi mất nhé! 🌸 [[DET:1,1]]'
 },
 funny: {
 label: 'Hài hước lầy lội',
-brief: 'Hài hước lầy lội: phóng đại vô lý, chơi chữ, meme/Gen Z; làm bật cười rồi mới thúc ôn.',
-beats: 'Nhịp 1: dựng tình huống phi lý gây cười. Nhịp 2: chốt punchline kèm lời rủ ôn.',
-must: 'BẮT BUỘC ≥1 chất hài: "tấu hài", "hề", "lầy", "vibe", "flex", "ét ô ét", "haha", "cười", "meme", 🤡, 😂.',
-avoid: 'CẤM giọng chỉ huy nghiêm khắc, CẤM chữa lành sến.',
-sample: 'Tối nay 10 từ Tiếng Nhật mở họp báo tố cậu quên "忘れる" sạch trơn, hề ở chỗ vẫn tự tin flex, vào Flashy học thuộc "覚える" cứu vibe liền! 😂 [[DET:1,1]]',
-re: /(tấu hài|hề|lầy|vibe|flex|ét ô ét|haha|cười|meme|🤡|😂)/i
+act: 'Cư xử như đứa bạn hay bày trò: phóng đại tình huống tới mức vô lý, so với cảnh đời thường buồn cười, chọc một cái rồi rủ đi ôn tỉnh bơ.',
+beats: 'Nhịp 1: dựng cảnh phi lý khiến bật cười. Nhịp 2: chốt bằng lời rủ ôn tỉnh bơ.',
+avoid: 'CẤM giọng chỉ huy, CẤM sến, CẤM kể chuyện cười kiểu "có một anh chàng".',
+sample: 'Tối nay 10 từ Tiếng Nhật mở cuộc họp tố cậu quên "忘れる" sạch trơn mà vẫn ngồi tỉnh bơ, vào Flashy học thuộc "覚える" cứu bọn nó đi kẻo tụi nó kiện! 😂 [[DET:1,1]]'
 },
 strict: {
 label: 'Nghiêm khắc kỷ luật',
-brief: 'Nghiêm khắc, kỷ luật thép: nói như chỉ huy điểm danh, ngắn gọn, dứt khoát, không năn nỉ.',
+act: 'Nói như chỉ huy điểm danh: câu ngắn, dứt khoát, nêu đúng tình trạng rồi ra lệnh, không năn nỉ, không giải thích dài.',
 beats: 'Nhịp 1: điểm danh tình trạng kèm mốc giờ. Nhịp 2: mệnh lệnh rõ ràng, không mở đường lùi.',
-must: 'BẮT BUỘC ≥1 từ kỷ luật: "lập tức", "ngay", "bắt buộc", "kỷ luật", "điểm danh", "hạn chót", "không lý do", "vào hàng", "nghiêm".',
-avoid: 'CẤM năn nỉ, CẤM cà khịa hài, tối đa 1 emoji.',
-sample: 'Tối nay điểm danh: 10 từ Tiếng Nhật đang chờ, cậu để quên "忘れる" quá hạn rồi, vào Flashy học thuộc "覚える" ngay, không lý do lý trấu! [[DET:1,1]]',
-re: /(lập tức|ngay|bắt buộc|kỷ luật|điểm danh|hạn chót|không lý do|vào hàng|nghiêm)/i
+avoid: 'CẤM năn nỉ, CẤM đùa, tối đa 1 emoji.',
+sample: 'Tối nay điểm danh: 10 từ Tiếng Nhật còn chờ, cậu đã để "忘れる" quá hạn, vào Flashy học thuộc "覚える" ngay, không lý do lý trấu! [[DET:1,1]]'
 },
 tsundere: {
 label: 'Tsundere / làm giá',
-brief: 'Tsundere: mở miệng là phủi phũ, chối bay chuyện quan tâm, rồi lỡ để lộ là mình có lo → rút lại ngay.',
-beats: 'Nhịp 1: phủi phũ/chối ("Hừ", "Chậc", "Đừng hiểu lầm", "Không phải ta lo…"). Nhịp 2: lỡ thúc ôn bài rồi chữa lại bằng lý do biện hộ ("…chỉ là tiện thể", "…chẳng phải vì ngươi đâu").',
-must: 'BẮT BUỘC ≥1 dấu hiệu chối/phủi phũ: "hừ", "chậc", "đừng hiểu lầm", "đừng tưởng", "không phải", "chẳng phải", "chỉ là", "tiện thể", "nhân tiện", "ai thèm".',
-avoid: 'CẤM dịu dàng ngoan ngoãn một mạch, CẤM khen thẳng, CẤM giọng phát thanh viên trung tính.',
-sample: 'Hừ, tối nay 10 từ Tiếng Nhật sắp bị quên "忘れる" sạch rồi, ta chỉ tiện thể nhắc chứ chẳng phải lo cho ngươi đâu, vào Flashy học thuộc "覚える" cho ta đỡ chướng mắt! [[DET:1,1]]',
-re: /(hừ|chậc|đừng hiểu lầm|đừng tưởng|không phải|chẳng phải|chỉ là|tiện thể|nhân tiện|ai thèm)/i
+act: 'Mở miệng là phủi phũ, chối bay chuyện mình quan tâm, rồi lỡ thúc người ta học xong lại vội biện hộ bằng một lý do vớ vẩn.',
+beats: 'Nhịp 1: một tiếng hừ/chậc hoặc câu chối ("đừng hiểu lầm", "chẳng phải ta lo"). Nhịp 2: thúc ôn rồi chữa lại bằng lý do biện hộ ("chỉ là tiện thể", "cho ta đỡ chướng mắt").',
+avoid: 'CẤM ngoan ngoãn một mạch, CẤM khen thẳng, CẤM giọng phát thanh viên trung tính.',
+sample: 'Hừ, tối nay 10 từ Tiếng Nhật sắp bị quên "忘れる" sạch rồi, ta chỉ tiện thể nhắc chứ chẳng phải lo cho ngươi đâu, vào Flashy học thuộc "覚える" cho ta đỡ chướng mắt! [[DET:1,1]]'
 },
 savage: {
 label: 'Gắt cực mạnh',
-brief: 'Gắt cực mạnh: vạch trần sự trì hoãn bằng hình ảnh thảm họa hài, thúc ép dứt khoát; chỉ roast HÀNH VI, không hạ nhục con người.',
-beats: 'Nhịp 1: gọi thẳng cú trì hoãn bằng hình ảnh phóng đại hài. Nhịp 2: ra lệnh quay lại ôn, kèm hậu quả nếu để trôi nữa.',
-must: 'BẮT BUỘC ≥1 dấu hiệu gắt: "chậc", "ơ kìa", "ôi trời", "tỉnh lại", "đừng viện cớ", "hết cứu", "thảm họa", "báo động", "ngay".',
-avoid: 'CẤM mọi từ trong HÀNG RÀO NGÔN TỪ, CẤM gọi người học là đồ bỏ đi/ngu, CẤM dịu dàng chữa lành.',
-sample: 'Chậc, tối nay 10 từ Tiếng Nhật bị cậu bỏ quên "忘れる" tới mức thảm họa, đừng viện cớ nữa, vào Flashy học thuộc "覚える" ngay đi! [[DET:1,1]]',
-re: /(chậc|ơ kìa|ôi trời|tỉnh lại|đừng viện cớ|hết cứu|thảm họa|báo động|ngay)/i
+act: 'Vạch thẳng sự trì hoãn bằng hình ảnh thảm họa phóng đại cho mắc cười, thúc ép dứt khoát; chỉ nhắm vào HÀNH VI, không nhắm vào con người.',
+beats: 'Nhịp 1: gọi cú trì hoãn bằng hình ảnh phóng đại. Nhịp 2: lệnh quay lại ôn kèm hậu quả nếu để trôi nữa.',
+avoid: 'CẤM mọi từ trong HÀNG RÀO NGÔN TỪ, CẤM chê con người, CẤM giọng dỗ dành.',
+sample: 'Chậc, tối nay 10 từ Tiếng Nhật bị cậu bỏ rơi tới mức "忘れる" phủ bụi cả kho, đừng viện cớ nữa, vào Flashy học thuộc "覚える" ngay đi! [[DET:1,1]]'
 }
 };
 function toneKitOf(key){ return TONE_KIT[String(key || '')] || null; }
@@ -19749,28 +19739,26 @@ function toneLockBlock(key, call){
 const t = toneKitOf(key);
 if(!t) return '';
 return `
-🎚️ TONE LOCK — ƯU TIÊN CAO NHẤT, GHI ĐÈ MỌI LUẬT "hài nhẹ nhàng / hờn dỗi / xưng hô cậu-tớ" Ở TRÊN:
-- Tông giọng bắt buộc: ${t.label}. ${t.brief}
-- Nhịp câu bắt buộc (gói trong 1 dòng): ${t.beats}
-- ${t.must}
+🎭 CHỈ ĐẠO DIỄN RIÊNG CHO GIỌNG NÓI (ưu tiên cao nhất, ghi đè mức "hài nhẹ nhàng / hờn dỗi" ở trên):
+- Cách diễn: ${t.act}
+- Nhịp câu (gói gọn trong 1 dòng): ${t.beats}
 - ${t.avoid}
-- Cách gọi người học: ${call ? '"' + call + '"' : 'giữ đúng cách gọi đã khai trong phần nhập vai ở trên'} — KHÔNG tự đổi về cậu/tớ nếu vai dùng xưng hô khác.
-- Vẫn phải giữ đủ: buổi trong ngày, số từ, ngôn ngữ lớp học, 2 từ gốc trong ngoặc kép, mã [[DET:x,y]] và toàn bộ HÀNG RÀO NGÔN TỪ.
-- Câu mẫu cho tông này (CHỈ học giọng, CẤM chép lại): ${t.sample}`;
+- Cách gọi người học: ${call ? '"' + call + '"' : 'giữ đúng cách gọi đã khai trong phần nhập vai'}; KHÔNG tự đổi về cậu/tớ nếu vai xưng hô khác.
+- 🤫 TUYỆT ĐỐI KHÔNG LỘ MÁY: cấm gọi tên chất giọng và cấm mọi từ mô tả phong cách (${TONE_META_BAN.join(', ')}); cấm kể mình đang diễn, cấm dán nhãn cảm xúc. Chất giọng phải toát ra từ TÌNH HUỐNG, nhịp câu và thái độ — không từ việc gọi tên nó.
+- Vẫn giữ đủ: buổi trong ngày, số từ, ngôn ngữ lớp học, 2 từ gốc trong ngoặc kép, mã [[DET:x,y]] và toàn bộ HÀNG RÀO NGÔN TỪ.
+- Câu mẫu cho chất giọng này (CHỈ học thái độ & nhịp, CẤM chép chữ): ${t.sample}`;
 }
 function toneMiss(text, key){
-const t = toneKitOf(key);
-if(!t) return '';
-if(!t.re.test(text)) return 'thiếu dấu hiệu giọng ' + t.label;
-if(t.bad && t.bad.test(text)) return 'lọt giọng trái tông ' + t.label;
-return '';
+const low = String(text || '').toLowerCase();
+const hit = TONE_META_BAN.find(function(w){ return low.indexOf(w) >= 0; });
+return hit ? 'lộ nhãn phong cách (“' + hit + '”)' : '';
 }
 const PERSONA_TONES = {
-gentle: TONE_KIT.gentle.brief,
-funny: TONE_KIT.funny.brief,
-strict: TONE_KIT.strict.brief,
-tsundere: TONE_KIT.tsundere.brief,
-savage: TONE_KIT.savage.brief
+gentle: TONE_KIT.gentle.act,
+funny: TONE_KIT.funny.act,
+strict: TONE_KIT.strict.act,
+tsundere: TONE_KIT.tsundere.act,
+savage: TONE_KIT.savage.act
 };
 
 /* 🎲 GEMINI BỐC VAI NGẪU NHIÊN — không còn bó trong danh sách có sẵn */
@@ -20037,7 +20025,7 @@ let s = '🎭 NHẬP VAI BẮT BUỘC: Bạn CHÍNH LÀ nhân vật "' + name + 
 + '- Nếu nhiều nhân vật trùng tên, chỉ dựa vào tác phẩm/thế giới đã cho để chọn ĐÚNG người, không lẫn sang phiên bản khác.\n'
 + '- Xưng hô, khẩu khí, từ vựng, catchphrase phải đúng tính cách nhân vật này; có thể cài 1 chi tiết/đạo cụ/câu thoại đặc trưng của tác phẩm nếu tự nhiên.\n';
 s += call ? ('- Luôn gọi người học là "' + call + '".\n') : '- Tự chọn cách gọi người học hợp với nhân vật.\n';
-if(tone) s += '- Tông giọng: ' + tone + '.\n';
+if(tone) s += '- ' + tone + '.';
 s += '- CẤM phá vai: không tự nhận là AI/Gemini, không giải thích mình đang đóng vai, không viết lời dẫn kiểu "với tư cách là...".\n'
 + '- Lời nhắc phải NGẮN (tối đa 2 câu, khoảng 220 ký tự), đúng vai, có tính thúc giục quay lại ôn từ.';
 return s;
@@ -20241,26 +20229,31 @@ ${toneLockBlock(o.toneKey, o.call)}
 
 
 // 🪞 TRỌNG TÀI GEMINI — bản sao kiemTraDet() bên backend
-async function notiKiemTraDet(bodyText, vipList, nghiaChot){
+async function notiKiemTraDet(bodyText, vipList, nghiaChot, toneKey){
 const ds = vipList.map(function(w, i){
 return (i + 1) + '. "' + w.word + '" — nghĩa: ' + (nghiaChot.get(w.word) || 'chưa rõ');
 }).join('\n');
+const t = toneKitOf(toneKey);
+const nhiemVuTone = t ? `
+NHIỆM VỤ 2 — chấm chất giọng: câu trên có diễn đúng chất này không: "${t.act}"
+Trả 1 nếu đúng chất (thái độ, nhịp câu, cách mở đầu khớp); trả 0 nếu giọng trung tính, lệch chất, hoặc câu dán nhãn phong cách / kể mình đang diễn.` : '';
+const maTra = t ? '[[CHK:x,y]] [[TONE:1]]' : '[[CHK:x,y]]';
 const prompt = `Bạn là trọng tài chấm chữ, cực nghiêm nhưng công tâm.
 Dưới đây là 1 câu push notification và danh sách từ kèm nghĩa tiếng Việt.
 HÃY BỎ QUA mọi đoạn trong ngoặc đơn (...) của câu.
 Với mỗi từ theo thứ tự: trả 1 nếu câu ĐÃ diễn đạt nghĩa của từ đó bằng đúng từ đó, hoặc từ đồng nghĩa / gần nghĩa / hình ảnh paraphrase; trả 0 nếu chưa hề đụng tới nghĩa đó.
 CÂU: ${bodyText}
 DANH SÁCH:
-${ds}
-Chỉ trả về đúng mã [[CHK:x,y]] (x, y là 0 hoặc 1 theo thứ tự từ, cách nhau dấu phẩy). Cấm giải thích.`;
+${ds}${nhiemVuTone}
+Chỉ trả về đúng mã ${maTra} (x, y là 0 hoặc 1 theo thứ tự từ, cách nhau dấu phẩy). Cấm giải thích.`;
 const text = await geminiText(prompt);
 const m = String(text || '').match(/\[\[CHK:\s*([01,\s]+)\]\]/);
-if(m){
-const flags = m[1].split(',').map(function(s){ return s.trim() === '1'; });
-console.log('🪞 [Nghe thử · Mirror] phán: ' + JSON.stringify(flags));
-return flags;
-}
-return null;
+if(!m) return null;
+const det = m[1].split(',').map(function(s){ return s.trim() === '1'; });
+const tm = String(text || '').match(/\[\[TONE:\s*([01])\]\]/);
+const tone = t ? (tm ? tm[1] === '1' : true) : true;
+console.log('🪞 [Nghe thử · Mirror] nghĩa=' + JSON.stringify(det) + ' · tông=' + (tone ? 'đạt' : 'lệch'));
+return { det: det, tone: tone };
 }
 
 async function notiPersonaPreview(btn){
@@ -20324,8 +20317,9 @@ console.warn('✂️ [Nghe thử] lượt ' + lan + ' bị loại: ' + loi.join(
 hardLoi = loi; body = ''; continue;
 }
 body = text; hardLoi = [];
-box.innerHTML = '<span class="ai-spinner"></span> 🪞 Trọng tài Gemini đang chấm nghĩa 2 từ (lượt ' + lan + ')...';
-let trongTai = await notiKiemTraDet(text, vip, nghia);
+box.innerHTML = '<span class="ai-spinner"></span> 🪞 Trọng tài Gemini đang chấm nghĩa + chất giọng (lượt ' + lan + ')...';const phan = await notiKiemTraDet(text, vip, nghia, pick.tone || '');
+let trongTai = phan ? phan.det : null;
+const toneDat = phan ? phan.tone : true;
 if(trongTai === null){
 const coDet = Array.isArray(det) && det.length === vip.length;
 trongTai = coDet
@@ -20336,10 +20330,9 @@ console.warn('🪞 [Nghe thử] trọng tài ngủ quên, dùng phương án d�
 }else{
 nguoiCham = '🪞 trọng tài Gemini';
 }
-detOk = trongTai.every(Boolean);
+detOk = trongTai.every(Boolean) && toneDat;
 if(detOk) break;
-console.warn('🪞 [Nghe thử] lượt ' + lan + ' chưa dệt đủ nghĩa (phán: ' + JSON.stringify(trongTai) + '), viết lại...');
-}
+console.warn('🪞 [Nghe thử] lượt ' + lan + ' chưa đạt (nghĩa: ' + JSON.stringify(trongTai) + ' · tông: ' + (toneDat ? 'đạt' : 'lệch') + '), viết lại...');}
 if(!body){
 usedFallback = true;
 body = notiFunFallback(count, vip.map(function(w){ return w.word; }), lang, 0, notiSafeName(pick.name));
@@ -20350,15 +20343,14 @@ const meta = ['🎭 ' + pick.name + (pick.world ? ' · ' + pick.world : ''),
 (rotate ? '🔀 1/' + team.length + ' vai' : ''),
 (rageOn ? RAGE_LADDER[st.level].icon + ' cấp ' + st.level + '/4 · bỏ bê ' + st.days + ' ngày' : ''),
 '⏰ ' + hour + 'h (' + notiBuoiCua(hour) + ')',
-(pick.tone && toneKitOf(pick.tone) ? '🎚️ ' + toneKitOf(pick.tone).label : ''),
+
 '🔢 ' + count + ' từ',
 (lang ? '🌐 ' + lang : ''),
 nguoiCham].filter(Boolean).join(' · ');
 const badge = usedFallback
 ? '<span style="color:#f59e0b;">⚠️ AI không đạt chuẩn → đây là câu dự phòng backend sẽ gửi</span>'
 : (detOk ? '<span style="color:#10b981;">✅ Đạt chuẩn y như noti thật — trọng tài đã duyệt</span>'
-: '<span style="color:#f59e0b;">⚠️ Hết 2 lượt trọng tài vẫn chấm thiếu nghĩa — backend cũng sẽ gửi câu này</span>');
-box.innerHTML = '<div style="font-size:10px; color:#94a3b8; margin-bottom:6px; line-height:1.5;">' + esc(meta) + '</div>'
+: '<span style="color:#f59e0b;">⚠️ Hết 2 lượt trọng tài vẫn chưa đạt (nghĩa/chất giọng) — backend cũng sẽ gửi câu này</span>');box.innerHTML = '<div style="font-size:10px; color:#94a3b8; margin-bottom:6px; line-height:1.5;">' + esc(meta) + '</div>'
 + '<div style="padding:10px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--border);">'
 + '<div style="font-weight:bold; font-size:13px; color:#e2e8f0; margin-bottom:4px;">' + esc(title) + '</div>'
 + '<div style="font-size:13px; line-height:1.6; white-space:pre-wrap;">' + esc(body) + '</div></div>'

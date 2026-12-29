@@ -20165,7 +20165,28 @@ ${NOTI_SAFE_RULES}
 }
 
 
-
+// 🪞 TRỌNG TÀI GEMINI — bản sao kiemTraDet() bên backend
+async function notiKiemTraDet(bodyText, vipList, nghiaChot){
+const ds = vipList.map(function(w, i){
+return (i + 1) + '. "' + w.word + '" — nghĩa: ' + (nghiaChot.get(w.word) || 'chưa rõ');
+}).join('\n');
+const prompt = `Bạn là trọng tài chấm chữ, cực nghiêm nhưng công tâm.
+Dưới đây là 1 câu push notification và danh sách từ kèm nghĩa tiếng Việt.
+HÃY BỎ QUA mọi đoạn trong ngoặc đơn (...) của câu.
+Với mỗi từ theo thứ tự: trả 1 nếu câu ĐÃ diễn đạt nghĩa của từ đó bằng đúng từ đó, hoặc từ đồng nghĩa / gần nghĩa / hình ảnh paraphrase; trả 0 nếu chưa hề đụng tới nghĩa đó.
+CÂU: ${bodyText}
+DANH SÁCH:
+${ds}
+Chỉ trả về đúng mã [[CHK:x,y]] (x, y là 0 hoặc 1 theo thứ tự từ, cách nhau dấu phẩy). Cấm giải thích.`;
+const text = await geminiText(prompt);
+const m = String(text || '').match(/\[\[CHK:\s*([01,\s]+)\]\]/);
+if(m){
+const flags = m[1].split(',').map(function(s){ return s.trim() === '1'; });
+console.log('🪞 [Nghe thử · Mirror] phán: ' + JSON.stringify(flags));
+return flags;
+}
+return null;
+}
 
 async function notiPersonaPreview(btn){
 const box = document.getElementById('noti-persona-preview');
@@ -20212,7 +20233,7 @@ btn.disabled = true;
 box.style.display = 'block'; box.style.borderColor = 'var(--accent)';
 box.innerHTML = '<span class="ai-spinner"></span> ' + esc(pick.name) + ' đang soạn lời nhắc' + (rageOn ? ' ở cấp ' + st.level + '/4' : '') + '...';
 try{
-let body = '', hardLoi = ['AI chưa trả lời'], detOk = false, usedFallback = false;
+let body = '', hardLoi = ['AI chưa trả lời'], detOk = false, usedFallback = false, nguoiCham = '';
 for(let lan = 1; lan <= 2; lan++){
 const g = await geminiText(prompt);
 let text = String(g || '').replace(/\*/g, '').trim();
@@ -20227,11 +20248,21 @@ console.warn('✂️ [Nghe thử] lượt ' + lan + ' bị loại: ' + loi.join(
 hardLoi = loi; body = ''; continue;
 }
 body = text; hardLoi = [];
-detOk = vip.every(function(w, i){
-return (det && det[i] !== null && det[i] !== undefined) ? det[i] : notiCoBangChung(text, nghia.get(w.word) || '');
-});
+box.innerHTML = '<span class="ai-spinner"></span> 🪞 Trọng tài Gemini đang chấm nghĩa 2 từ (lượt ' + lan + ')...';
+let trongTai = await notiKiemTraDet(text, vip, nghia);
+if(trongTai === null){
+const coDet = Array.isArray(det) && det.length === vip.length;
+trongTai = coDet
+? det.map(function(f){ return f !== false; })
+: vip.map(function(w){ return notiCoBangChung(text, nghia.get(w.word) || ''); });
+nguoiCham = coDet ? '🕵️ mã DET (trọng tài ngủ quên)' : '🔍 máy dò cục bộ (trọng tài ngủ quên)';
+console.warn('🪞 [Nghe thử] trọng tài ngủ quên, dùng phương án dự phòng: ' + JSON.stringify(trongTai));
+}else{
+nguoiCham = '🪞 trọng tài Gemini';
+}
+detOk = trongTai.every(Boolean);
 if(detOk) break;
-console.warn('🪞 [Nghe thử] lượt ' + lan + ' chưa dệt đủ nghĩa 2 từ, viết lại...');
+console.warn('🪞 [Nghe thử] lượt ' + lan + ' chưa dệt đủ nghĩa (phán: ' + JSON.stringify(trongTai) + '), viết lại...');
 }
 if(!body){
 usedFallback = true;
@@ -20244,11 +20275,12 @@ const meta = ['🎭 ' + pick.name + (pick.world ? ' · ' + pick.world : ''),
 (rageOn ? RAGE_LADDER[st.level].icon + ' cấp ' + st.level + '/4 · bỏ bê ' + st.days + ' ngày' : ''),
 '⏰ ' + hour + 'h (' + notiBuoiCua(hour) + ')',
 '🔢 ' + count + ' từ',
-(lang ? '🌐 ' + lang : '')].filter(Boolean).join(' · ');
+(lang ? '🌐 ' + lang : ''),
+nguoiCham].filter(Boolean).join(' · ');
 const badge = usedFallback
 ? '<span style="color:#f59e0b;">⚠️ AI không đạt chuẩn → đây là câu dự phòng backend sẽ gửi</span>'
-: (detOk ? '<span style="color:#10b981;">✅ Đạt chuẩn y như noti thật</span>'
-: '<span style="color:#f59e0b;">⚠️ Nghĩa 2 từ chưa dệt đủ — backend sẽ bắt viết lại lượt nữa</span>');
+: (detOk ? '<span style="color:#10b981;">✅ Đạt chuẩn y như noti thật — trọng tài đã duyệt</span>'
+: '<span style="color:#f59e0b;">⚠️ Hết 2 lượt trọng tài vẫn chấm thiếu nghĩa — backend cũng sẽ gửi câu này</span>');
 box.innerHTML = '<div style="font-size:10px; color:#94a3b8; margin-bottom:6px; line-height:1.5;">' + esc(meta) + '</div>'
 + '<div style="padding:10px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--border);">'
 + '<div style="font-weight:bold; font-size:13px; color:#e2e8f0; margin-bottom:4px;">' + esc(title) + '</div>'

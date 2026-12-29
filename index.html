@@ -20573,7 +20573,7 @@ personaCastDraft = (Array.isArray(alarm.personaCast) ? alarm.personaCast : []).m
 document.getElementById('noti-persona-rotate').checked = !!alarm.personaRotate;
 document.getElementById('noti-persona-rage').checked = !!alarm.personaRage;
 notiPersonaCastRender();
-togglePersonaBox(localStorage.getItem('Flashy_persona_open') !== '0');
+togglePersonaBox(localStorage.getItem('Flashy_persona_open') === '1');
 const _pv = document.getElementById('noti-persona-preview');
 if (_pv) { _pv.style.display = 'none'; _pv.innerHTML = ''; }
 

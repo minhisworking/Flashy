@@ -19594,6 +19594,57 @@ if (personaBox) personaBox.style.display = 'block';
 
 
 
+
+
+
+/* ▼ THU GỌN / MỞ BUNG KHỐI NHẬP VAI — ẩn từng món, không cần bọc thêm div */
+function notiPersonaParts(){
+const box = document.getElementById('alarm-persona-box');
+if(!box) return [];
+return Array.prototype.filter.call(box.children, function(el){ return el.id !== 'noti-persona-head'; });
+}
+function notiPersonaSummary(){
+const el = document.getElementById('noti-persona-sum');
+if(!el) return;
+const p = notiPersonaFromForm();
+const team = personaTeamOf(p);
+let txt;
+if(!team.length) txt = 'Chưa nhập vai — Gemini nhắc mặc định';
+else if(p.personaRotate && team.length > 1) txt = '🔀 ' + team.length + ' vai luân phiên' + (p.personaRage ? ' · 😡' : '');
+else txt = '🎭 ' + team[0].name + (p.personaRage ? ' · 😡' : '');
+el.textContent = txt;
+el.title = txt;
+}
+function togglePersonaBox(force){
+const caret = document.getElementById('noti-persona-caret');
+const head = document.getElementById('noti-persona-head');
+const sum = document.getElementById('noti-persona-sum');
+const parts = notiPersonaParts();
+if(!parts.length) return;
+const isOpen = parts[0].style.display !== 'none';
+const open = (typeof force === 'boolean') ? force : !isOpen;
+parts.forEach(function(el){
+if(open){
+el.style.display = el.getAttribute('data-pdisp') || '';
+}else{
+if(!el.hasAttribute('data-pdisp')) el.setAttribute('data-pdisp', el.style.display || '');
+el.style.display = 'none';
+}
+});
+if(caret) caret.style.transform = open ? 'rotate(0deg)' : 'rotate(-90deg)';
+if(head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
+if(sum){ notiPersonaSummary(); sum.style.display = open ? 'none' : 'block'; }
+try{ localStorage.setItem('Flashy_persona_open', open ? '1' : '0'); }catch(e){}
+if(typeof force !== 'boolean' && typeof Sounds !== 'undefined') Sounds.pop();
+}
+
+
+
+
+
+
+
+
 /* ===== 🎭 GEMINI NHẬP VAI NHÂN VẬT ===== */
 const PERSONA_PRESETS = [
 { name:'Gojo Satoru', world:'Jujutsu Kaisen (manga/anime)', call:'ngươi' },
@@ -20220,6 +20271,7 @@ personaCastDraft = (Array.isArray(alarm.personaCast) ? alarm.personaCast : []).m
 document.getElementById('noti-persona-rotate').checked = !!alarm.personaRotate;
 document.getElementById('noti-persona-rage').checked = !!alarm.personaRage;
 notiPersonaCastRender();
+togglePersonaBox(localStorage.getItem('Flashy_persona_open') !== '0');
 const _pv = document.getElementById('noti-persona-preview');
 if (_pv) { _pv.style.display = 'none'; _pv.innerHTML = ''; }
 
@@ -20750,7 +20802,17 @@ daysGroup.style.display = (this.value === 'weekly' || this.value === 'custom') ?
 💡 Gemini tự soạn lời nhắc theo số từ sắp quên — hoặc cho Gemini <b>nhập vai nhân vật</b> bên dưới 👇
 </div>
 <div id="alarm-persona-box" style="margin-top:8px; padding:12px; background:var(--bg); border:1px solid var(--border); border-radius:10px;">
-<div style="font-size:13px; font-weight:bold; color:var(--accent); margin-bottom:8px;">🎭 Gemini nhập vai nhân vật</div>
+<div id="noti-persona-head" role="button" tabindex="0" aria-expanded="true" onclick="togglePersonaBox()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();togglePersonaBox();}" onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'" style="display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; font-size:13px; font-weight:bold; color:var(--accent); padding:2px 0;">
+<span id="noti-persona-caret" style="display:inline-block; font-size:11px; transition:transform .22s ease;">▼</span>
+<div id="noti-persona-head" role="button" tabindex="0" aria-expanded="true" onclick="togglePersonaBox()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();togglePersonaBox();}" style="display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none; font-size:13px; font-weight:bold; color:var(--accent); padding:2px 0; margin-bottom:6px;">
+<span id="noti-persona-caret" style="display:inline-block; font-size:11px; transition:transform .22s ease;">▼</span>
+<span>🎭 Gemini nhập vai nhân vật</span>
+<span id="noti-persona-sum" style="display:none; margin-left:auto; font-size:11px; font-weight:normal; color:#94a3b8; max-width:52%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
+</div>
+
+<div style="font-size:11px; color:#64748b; margin-bottom:10px; line-height:1.5;">💡 Để trống tên nhân vật = Gemini nhắc kiểu mặc định như cũ. Nhập vai xong bấm 🧪 để thử trước khi lưu nha!<br>💡 Có thể chỉ để tên nhân vật, Gemini sẽ đoán những thông tin còn lại.
+
+
 <div class="form-group" style="margin-bottom:8px;">
 <label>🎭 Nhân vật muốn đóng vai</label>
 <input type="text" id="noti-persona-name" placeholder="Nghĩ tên nhân vật bạn muốn — bất kỳ ai cũng được..." style="width:100%;" autocomplete="off">
@@ -20797,8 +20859,7 @@ daysGroup.style.display = (this.value === 'weekly' || this.value === 'custom') ?
 <button type="button" class="btn-ai" id="noti-persona-test" onclick="notiPersonaPreview(this)" style="flex:1; padding:8px 12px; font-size:13px;">🧪 Nghe thử lời nhắc</button>
 </div>
 <div id="noti-persona-preview" style="display:none; margin-top:10px; padding:10px 12px; background:var(--card-bg); border:1px solid var(--accent); border-radius:10px; font-size:13px; line-height:1.6; color:#cbd5e1;"></div>
-<div style="font-size:11px; color:#64748b; margin-top:8px; line-height:1.5;">💡 Để trống tên nhân vật = Gemini nhắc kiểu mặc định như cũ. Nhập vai xong bấm 🧪 để thử trước khi lưu nha!<br>💡 Có thể chỉ để tên nhân vật, Gemini sẽ đoán những thông tin còn lại.<br>💡 🎲 = Gemini tự bốc 1 nhân vật mới mỗi lần bấm (né vai vừa bốc). Điền sẵn 🌍 vũ trụ rồi bấm 🎲 thì Gemini chỉ bốc trong thế giới đó.</div><input type="text" id="noti-custom-name" placeholder="Ví dụ: Sếp ơi, 5 từ đang chờ ôn!" style="width:100%; display:none; margin-top:8px;">
-</div>
+<div style="font-size:11px; color:#64748b; margin-top:8px; line-height:1.5;">💡 🎲 = Gemini tự bốc 1 nhân vật mới mỗi lần bấm (né vai vừa bốc). Điền sẵn 🌍 vũ trụ rồi bấm 🎲 thì Gemini chỉ bốc trong thế giới đó.</div>
 
 <div style="position:relative; display:flex; gap:10px; margin-top:14px; flex-shrink:0; padding-top:12px; border-top:1px solid var(--border); z-index:10;">
 <div id="noti-save-toast" style="display:none; position:absolute; bottom:calc(100% + 6px); left:0; right:0; z-index:70; background:#10b981; color:#fff; padding:10px 14px; border-radius:8px; font-size:13px; font-weight:bold; text-align:center; box-shadow:0 4px 12px rgba(16,185,129,.4);"></div>

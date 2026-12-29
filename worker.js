@@ -258,7 +258,9 @@ function pickPersona(alarm, userData, alarmKey){
   }
   const name = String(alarm.personaName || '').trim()
     || (String(briefs[idx].match(/nhân vật "([^"]+)"/) || [])[1] || 'Nhân vật');
-  return { brief: briefs[idx], index: idx, total: briefs.length, rotate, name };
+    const tones = Array.isArray(alarm.personaTones) ? alarm.personaTones : [];
+  const tone = String(tones[idx] || alarm.personaTone || '').trim();
+  return { brief: briefs[idx], index: idx, total: briefs.length, rotate, name, tone };
 }
 
 // 😡 Câu chỉ thị độ gắt theo cấp (trả về dạng bullet để nhét thẳng vào prompt)
@@ -319,6 +321,76 @@ function funFallback(count, wordListOnly, tenNgonNgu, maxW, personaName) {
 }
 
 
+/* ===== 🎚️ TONE KIT — tông giọng là ràng buộc cứng, không còn là gợi ý ===== */
+const TONE_KIT = {
+gentle: {
+label: 'Dịu dàng chữa lành',
+brief: 'Dịu dàng, chữa lành, nói nhỏ nhẹ như dỗ dành; không chê trách, không hối thúc gắt.',
+beats: 'Nhịp 1: trấn an. Nhịp 2: mời ôn thật nhẹ, kết bằng một lời động viên ấm.',
+must: 'BẮT BUỘC ≥1 từ dịu: "nhẹ nhàng", "từ từ", "chậm rãi", "không sao", "ổn mà", "ngoan", "thương", "nhé", "nha".',
+avoid: 'CẤM ra lệnh gắt, CẤM cà khịa, CẤM đếm tội.',
+sample: 'Tối nay mình ngồi lại thật nhẹ nhàng nhé, 10 từ Tiếng Nhật chỉ cần nhớ "覚える" từng chút thôi, đừng để quên "忘れる" mất công, tớ thương cậu lắm đó! 🌸 [[DET:1,1]]',
+re: /(nhẹ nhàng|từ từ|chậm rãi|không sao|ổn mà|ngoan|thương|nhé|nha|🌸|🫶)/i,
+bad: /(lập tức|ngay đi|hết cứu|tỉnh lại|chậc|hừ|đừng viện cớ)/i
+},
+funny: {
+label: 'Hài hước lầy lội',
+brief: 'Hài hước lầy lội: phóng đại vô lý, chơi chữ, meme/Gen Z; làm bật cười rồi mới thúc ôn.',
+beats: 'Nhịp 1: dựng tình huống phi lý gây cười. Nhịp 2: chốt punchline kèm lời rủ ôn.',
+must: 'BẮT BUỘC ≥1 chất hài: "tấu hài", "hề", "lầy", "vibe", "flex", "ét ô ét", "haha", "cười", "meme", 🤡, 😂.',
+avoid: 'CẤM giọng chỉ huy nghiêm khắc, CẤM chữa lành sến.',
+sample: 'Tối nay 10 từ Tiếng Nhật mở họp báo tố cậu quên "忘れる" sạch trơn, hề ở chỗ vẫn tự tin flex, vào Flashy học thuộc "覚える" cứu vibe liền! 😂 [[DET:1,1]]',
+re: /(tấu hài|hề|lầy|vibe|flex|ét ô ét|haha|cười|meme|🤡|😂)/i
+},
+strict: {
+label: 'Nghiêm khắc kỷ luật',
+brief: 'Nghiêm khắc, kỷ luật thép: nói như chỉ huy điểm danh, ngắn gọn, dứt khoát, không năn nỉ.',
+beats: 'Nhịp 1: điểm danh tình trạng kèm mốc giờ. Nhịp 2: mệnh lệnh rõ ràng, không mở đường lùi.',
+must: 'BẮT BUỘC ≥1 từ kỷ luật: "lập tức", "ngay", "bắt buộc", "kỷ luật", "điểm danh", "hạn chót", "không lý do", "vào hàng", "nghiêm".',
+avoid: 'CẤM năn nỉ, CẤM cà khịa hài, tối đa 1 emoji.',
+sample: 'Tối nay điểm danh: 10 từ Tiếng Nhật đang chờ, cậu để quên "忘れる" quá hạn rồi, vào Flashy học thuộc "覚える" ngay, không lý do lý trấu! [[DET:1,1]]',
+re: /(lập tức|ngay|bắt buộc|kỷ luật|điểm danh|hạn chót|không lý do|vào hàng|nghiêm)/i
+},
+tsundere: {
+label: 'Tsundere / làm giá',
+brief: 'Tsundere: mở miệng là phủi phũ, chối bay chuyện quan tâm, rồi lỡ để lộ là mình có lo → rút lại ngay.',
+beats: 'Nhịp 1: phủi phũ/chối ("Hừ", "Chậc", "Đừng hiểu lầm", "Không phải ta lo…"). Nhịp 2: lỡ thúc ôn bài rồi chữa lại bằng lý do biện hộ ("…chỉ là tiện thể", "…chẳng phải vì ngươi đâu").',
+must: 'BẮT BUỘC ≥1 dấu hiệu chối/phủi phũ: "hừ", "chậc", "đừng hiểu lầm", "đừng tưởng", "không phải", "chẳng phải", "chỉ là", "tiện thể", "nhân tiện", "ai thèm".',
+avoid: 'CẤM dịu dàng ngoan ngoãn một mạch, CẤM khen thẳng, CẤM giọng phát thanh viên trung tính.',
+sample: 'Hừ, tối nay 10 từ Tiếng Nhật sắp bị quên "忘れる" sạch rồi, ta chỉ tiện thể nhắc chứ chẳng phải lo cho ngươi đâu, vào Flashy học thuộc "覚える" cho ta đỡ chướng mắt! [[DET:1,1]]',
+re: /(hừ|chậc|đừng hiểu lầm|đừng tưởng|không phải|chẳng phải|chỉ là|tiện thể|nhân tiện|ai thèm)/i
+},
+savage: {
+label: 'Gắt cực mạnh',
+brief: 'Gắt cực mạnh: vạch trần sự trì hoãn bằng hình ảnh thảm họa hài, thúc ép dứt khoát; chỉ roast HÀNH VI, không hạ nhục con người.',
+beats: 'Nhịp 1: gọi thẳng cú trì hoãn bằng hình ảnh phóng đại hài. Nhịp 2: ra lệnh quay lại ôn, kèm hậu quả nếu để trôi nữa.',
+must: 'BẮT BUỘC ≥1 dấu hiệu gắt: "chậc", "ơ kìa", "ôi trời", "tỉnh lại", "đừng viện cớ", "hết cứu", "thảm họa", "báo động", "ngay".',
+avoid: 'CẤM mọi từ trong HÀNG RÀO NGÔN TỪ, CẤM gọi người học là đồ bỏ đi/ngu, CẤM dịu dàng chữa lành.',
+sample: 'Chậc, tối nay 10 từ Tiếng Nhật bị cậu bỏ quên "忘れる" tới mức thảm họa, đừng viện cớ nữa, vào Flashy học thuộc "覚える" ngay đi! [[DET:1,1]]',
+re: /(chậc|ơ kìa|ôi trời|tỉnh lại|đừng viện cớ|hết cứu|thảm họa|báo động|ngay)/i
+}
+};
+function toneKitOf(key){ return TONE_KIT[String(key || '')] || null; }
+function toneLockBlock(key, call){
+const t = toneKitOf(key);
+if(!t) return '';
+return `
+🎚️ TONE LOCK — ƯU TIÊN CAO NHẤT, GHI ĐÈ MỌI LUẬT "hài nhẹ nhàng / hờn dỗi / xưng hô cậu-tớ" Ở TRÊN:
+- Tông giọng bắt buộc: ${t.label}. ${t.brief}
+- Nhịp câu bắt buộc (gói trong 1 dòng): ${t.beats}
+- ${t.must}
+- ${t.avoid}
+- Cách gọi người học: ${call ? '"' + call + '"' : 'giữ đúng cách gọi đã khai trong phần nhập vai ở trên'} — KHÔNG tự đổi về cậu/tớ nếu vai dùng xưng hô khác.
+- Vẫn phải giữ đủ: buổi trong ngày, số từ, ngôn ngữ lớp học, 2 từ gốc trong ngoặc kép, mã [[DET:x,y]] và toàn bộ HÀNG RÀO NGÔN TỪ.
+- Câu mẫu cho tông này (CHỈ học giọng, CẤM chép lại): ${t.sample}`;
+}
+function toneMiss(text, key){
+const t = toneKitOf(key);
+if(!t) return '';
+if(!t.re.test(text)) return 'thiếu dấu hiệu giọng ' + t.label;
+if(t.bad && t.bad.test(text)) return 'lọt giọng trái tông ' + t.label;
+return '';
+}
 
 
 
@@ -362,7 +434,7 @@ ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (
 - 🕵️ MÃ HẬU TRƯỜNG BÍ MẬT: cuối lời thoại gắn thêm mã [[DET:x,y]] với x, y lần lượt cho 2 từ chính theo thứ tự, mỗi cái là 0 hoặc 1: 1 = bạn ĐÃ dùng nghĩa của từ đó làm chất liệu dựng câu chuyện, 0 = chưa dệt được nghĩa đó. Mã chỉ hệ thống đọc, người dùng không thấy, cấm giải thích mã.
 - Mở miệng câu đầu là nhận ra ngay đang đóng vai nào: dùng khẩu ngữ/thuật ngữ nghề của vai.
 - 🪽 DỆT TINH TẾ: nhắc khéo ngôn ngữ lớp học và số từ điểm danh ngay TRONG lời thoại theo đúng giọng vai. ${maxWords > 0 ? `ĐẶC BIỆT: PHẢI nhắc đến con số hạn mức ${maxWords} từ/lần (ví dụ: "chỉ ghé thăm ${maxWords} từ", "trong hạn mức ${maxWords} từ"), cấm bỏ sót;` : ''} cấm liệt kê khô khan kiểu báo cáo ở cuối câu.
-- Hài NHẸ NHÀNG kiểu bạn hiền trêu nhau; drama tối đa ở mức "hờn dỗi"; 1-2 emoji đúng chỗ.
+${p && p.tone ? '- Giữ đúng TONE LOCK ở cuối prompt (nó ghi đè mức drama & giọng hài nhẹ nhàng); 1-2 emoji đúng chỗ.' : '- Hài NHẸ NHÀNG kiểu bạn hiền trêu nhau; drama tối đa ở mức "hờn dỗi"; 1-2 emoji đúng chỗ.'}
 - 👥 XƯNG HÔ: CẤM tuyệt đối đại từ thô "mày", "tao", "chúng mày", "tụi bay","tụi tao",...
 - 🚫 VẠCH ĐỎ TUYỆT ĐỐI: cấm mọi hình ảnh chết chóc / nguy hiểm tính mạng; cấm đe dọa gây hoảng loạn thật; cấm văng đại từ thô (mày/tao/chúng mày) dưới mọi biến thể.
 - 🛑 CẤM GỢI DỤC / GỢI CẢM: cấm mọi hình ảnh thân mật hoặc dễ hiểu lầm tình ái (môi, hôn, thơm, ôm, ấp, quấn quýt, hơi thở, giường, phòng ngủ, tắm, kẹo ngọt dính người, cơ thể nóng bỏng); nghĩa từ mà là chất lỏng/chất bôi (mưa, dầu, mỡ, ướt, trơn) thì CẤM cho dính lên người, da, tóc, quần áo — chỉ được rơi vào đồ vật, sân vườn, nồi niêu, máy móc.
@@ -373,6 +445,7 @@ ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (
 ${SAFE_RULES}
 
 🎓 VÍ DỤ MẪU (HỌC CÁCH NEO "NGHĨA" SÁT "TỪ GỐC" & TUÂN THỦ MỌI LUẬT LỆ):
+- ⚠️ 3 ví dụ dưới đây CHỈ dạy cách neo nghĩa; CẤM bắt chước giọng điệu & cách xưng hô của chúng nếu vai/tông giọng của bạn khác.
 
 👉 Ví dụ 1 (Vai Bác sĩ | 8h sáng | 5 từ | Tiếng Nhật):
 - Đạo cụ: "見ます" [khám (bệnh)] và "探します" [tìm, tìm kiếm (vật bị mất)].
@@ -388,8 +461,9 @@ ${SAFE_RULES}
 💡 BÀI HỌC RÚT RA TỪ VÍ DỤ:
 1. DỰNG CẢNH BẰNG HÌNH ẢNH / TỪ GẦN NGHĨA của nghĩa tiếng Việt, kẹp từ gốc trong ngoặc kép ngay sau (vd: nghĩa là thuốc → viết: uống thuốc "薬" đúng giờ); nghĩa chỉ là tham khảo để dựng cảnh, CẤM chèn ngoặc đơn giải nghĩa trong lời thoại.
 2. PHẢI NHẮC ĐỦ: Buổi trong ngày (Sáng/Trưa/Chiều/Tối/Đêm khuya, đúng theo đồng hồ thật ở trên), Số từ cần ôn, Ngôn ngữ lớp học.
-3. Xưng hô lịch sự (cậu/tớ, anh/em), chốt câu bằng mã [[DET:1,1]].
+3. Xưng hô theo vai & cách gọi đã khai (vai dùng ngươi/ta, đồ đệ… thì giữ đúng; mặc định cậu/tớ, anh/em), chốt câu bằng mã [[DET:1,1]].
 
+${p ? toneLockBlock(p.tone, '') : ''}
     - Chỉ trả về lời thoại kèm mã [[DET:x,y]] ở cuối, 1 dòng, không markdown, không giải thích.
 `;
 
@@ -405,8 +479,9 @@ ${SAFE_RULES}
         const banHit = findBanned(text);
         const sachTu = !banHit;
         const sachSen = !/(môi(?! trường)|\bhôn\b|quấn quýt|hơi thở|giường ngủ|phòng ngủ|ôm ấp|nóng bỏng|gợi cảm|quyến rũ|thổn thức)/i.test(boMienTru(text));
-        const ok = daiOk && endsOk && coVip && coSo && coLang && dungGio && sachTu && sachSen;
-        if(!ok) console.warn(`✂️ [Noti] loại (dài=${daiOk}/${text.length}, kết=${endsOk}, vip=${coVip}, số=${coSo}, lang=${coLang}, giờ=${dungGio}, từ_cấm=${banHit || 'không'}, sen=${sachSen}): "${text}"`);
+                const toneLoi = toneMiss(text, p ? p.tone : '');
+        const ok = daiOk && endsOk && coVip && coSo && coLang && dungGio && sachTu && sachSen && !toneLoi;
+        if(!ok) console.warn(`✂️ [Noti] loại (dài=${daiOk}/${text.length}, kết=${endsOk}, vip=${coVip}, số=${coSo}, lang=${coLang}, giờ=${dungGio}, từ_cấm=${banHit || 'không'}, sen=${sachSen}, tông=${toneLoi || 'đúng'}): "${text}"`);
         return ok;
     };
     const raw = await geminiCall(apiKey, prompt, { label:'Noti', maxOutputTokens: 2048, check: kiemTraLoiThoai });
@@ -952,7 +1027,8 @@ dueWords = [...chuaGui, ...daGuiRoi].slice(0, maxW);
                                 name: pick.name,
                                 rotate: pick.rotate,
                                 total: pick.total,
-                                rageLine: buildRageLine(alarm, rageDays)
+                                                                rageLine: buildRageLine(alarm, rageDays),
+                                tone: pick.tone
                             };
                             if (!userData.personaTurn) userData.personaTurn = {};
                             userData.personaTurn[alarmKey] = pick.index;

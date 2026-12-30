@@ -131,7 +131,7 @@ const SAFE_RULES = `
 - 🚷 CẤM từ miệt thị nhóm người: ${BAN_SLUR.join(', ')}.
 - 📢 CẤM chữ giật gân IN HOA: ${BAN_SPAM.join(', ')}.
 - 😤 Muốn gắt thì gắt bằng TÌNH HUỐNG và KHẨU KHÍ nhân vật (drama, hờn dỗi, thúc giục), tuyệt đối không xúc phạm người học.
-- 🧯 Nếu nghĩa của từ rơi vào vùng cấm, hãy bẻ lái sang hình ảnh đời thường vô tri (đồ vật, thời tiết, nấu ăn, sửa xe, dọn nhà) rồi mới cài từ gốc vào.`;
+- 🧯 Nếu nghĩa của từ rơi vào vùng cấm, hãy bẻ lái sang sinh hoạt đời thường vô tri TRONG THẾ GIỚI CỦA NHÂN VẬT (đồ vật, thời tiết, nấu ăn, sửa xe, dọn nhà) rồi mới cài từ gốc vào.`;
 
 function escRe(s){ return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 const BAN_ALL = [].concat(BAN_SWEAR, BAN_RUDE, BAN_INSULT, BAN_SEX, BAN_VIOLENCE, BAN_DRUG, BAN_SLUR)
@@ -265,7 +265,8 @@ function pickPersona(alarm, userData, alarmKey){
 const call = (String(briefs[idx].match(/gọi người học là "([^"]+)"/) || [])[1] || '');
 
 
-return { brief: briefs[idx], index: idx, total: briefs.length, rotate, name, tone, call };
+  const world = (String(briefs[idx].match(/thế giới "([^"]+)"/) || [])[1] || String(alarm.personaWorld || '').trim());
+  return { brief: briefs[idx], index: idx, total: briefs.length, rotate, name, tone, call, world };
 
 
 }
@@ -379,7 +380,8 @@ const t = toneKitOf(key);
 if(!t) return '';
 return `
 🎚️ TONE LOCK — ƯU TIÊN CAO NHẤT, GHI ĐÈ MỌI LUẬT "hài nhẹ nhàng / hờn dỗi / xưng hô cậu-tớ" Ở TRÊN:
-- Cách diễn: ${t.act}- Nhịp câu bắt buộc (gói trong 1 dòng): ${t.beats}
+- Cách diễn: ${t.act}
+- Nhịp câu bắt buộc (gói trong 1 dòng): ${t.beats}
 - ${t.avoid}
 
 - 🤫 TUYỆT ĐỐI KHÔNG LỘ MÁY: cấm gọi tên chất giọng và cấm mọi từ mô tả phong cách (${TONE_META_BAN.join(', ')}); cấm kể mình đang diễn, cấm dán nhãn cảm xúc. Chất giọng phải toát ra từ TÌNH HUỐNG và nhịp câu.
@@ -429,6 +431,37 @@ return `
 }
 
 
+
+/* ===== 🌍 LUẬT CHUNG THẾ GIỚI + 🎲 LUẬT SÁNG TẠO (thay cho temperature) ===== */
+function notiWorldRules(name, world){
+const nm = String(name || '').trim();
+if(!nm) return '';
+const wd = String(world || '').trim();
+return `
+🌍 LUẬT CHUNG THẾ GIỚI (nguồn sáng tạo chính — ưu tiên ngang TONE LOCK):
+- Bạn là "${nm}"${wd ? ' của "' + wd + '"' : ''}. CHỈ dùng thế giới mà nhân vật này ĐÃ, ĐANG và SẼ tồn tại theo nguyên tác. CẤM bịa thêm vũ trụ khác, CẤM crossover, CẤM kéo nhân vật về thế giới hiện đại của người dùng nếu nguyên tác không ở đó.
+- 👤 Người học KHÔNG đứng ngoài đời nhìn vào: họ ĐANG Ở CÙNG không gian và cùng thời điểm với bạn trong thế giới ấy — một người thật bằng xương bằng thịt đang đứng cạnh bạn, không phải nhân vật hư cấu thay thế họ. Hãy nói với họ như hai người đang ở cạnh nhau ngay lúc này.
+- 🏛️ ĐƯỢC PHÉP mượn địa danh, đồ vật, nghề nghiệp, sinh hoạt, luật lệ, tiếng động, mùi vị, thời tiết và các mối quan hệ CÓ THẬT trong thế giới đó để dựng cảnh. Ưu tiên chi tiết nhỏ đời thường của thế giới ấy thay vì cảnh hoành tráng. Chỉ dùng chi tiết bạn CHẮC CHẮN có trong nguyên tác; không chắc thì dùng chi tiết sinh hoạt chung của thế giới đó.
+- 🕰️ QUY ĐỔI GIỜ: lấy đồng hồ thật của người nhận đã nêu ở phần ĐẠO CỤ, chiếu thành thời điểm TƯƠNG ỨNG trong thế giới của bạn (tiếng chuông, ca trực, đèn thắp, phiên chợ, tàu chạy, mặt trời lặn...). Vẫn tuân thủ luật MỞ ĐẦU MỀM: không đọc giờ, không đọc tên buổi.
+- 🤝 Quan hệ giữa bạn và người học do bạn chọn cho hợp vai (đồng đội, thầy–trò, hàng xóm, khách quen, bạn cùng bàn...); cách gọi người học phải khớp quan hệ đó và khớp cách gọi đã khai.
+- 🗣️ Đây là câu bạn NÓI RA với người đang đứng cạnh, không phải bản tin phát loa, không phải lời dẫn truyện.
+- 🌀 Chi tiết lạ của thế giới đó cứ coi như hiển nhiên: không giải thích, không chú thích, nói tiếp như thể người nghe đã sống ở đó lâu rồi.
+- 🧯 Thế giới có màu tối thì chỉ mượn bối cảnh và giọng nói; nội dung vẫn bẻ sang sinh hoạt ấm áp đáng yêu. VẪN CẤM chết chóc, nguy hiểm tính mạng, máu me và mọi từ trong HÀNG RÀO NGÔN TỪ.`;
+}
+function notiCreativeRules(){
+return `
+🎲 LUẬT SÁNG TẠO (thay cho việc chỉnh temperature — táo bạo ở NỘI DUNG, không phải ở chữ):
+- Mỗi lần viết là MỘT CẢNH MỚI: đừng lặp lại bối cảnh, đạo cụ hay cách vào chuyện quen thuộc; chọn một góc khác của thế giới đó.
+- Neo vào MỘT chi tiết cụ thể cảm nhận được (một món đồ, một tiếng động, một mùi, một việc đang làm dở) rồi để nó dẫn cả câu.
+- Để HÀNH ĐỘNG kể chuyện: đang làm gì thì nói giữa chừng việc đó, đừng đứng ngoài thuyết minh.
+- Cho phép một bất ngờ nhỏ: một chi tiết lạ được coi là hiển nhiên, một luật lệ ngược đời của thế giới đó, một giao kèo hoặc lời thách nhỏ với người học.
+- Sáng tạo nằm ở cảnh và tình huống, KHÔNG nằm ở việc phá luật: vẫn phải đủ số từ, ngôn ngữ lớp học, 2 từ gốc trong ngoặc kép, mã [[DET:x,y]] và mọi hàng rào ở trên.`;
+}
+
+
+
+
+
 // 1. Hàm gọi Gemini API (Giữ nguyên)
 async function callGemini(apiKey, words, hour, roleText, tenNgonNgu, vipWords, wordListOnly, maxWords, tongSoTu, persona) {
     const count = (typeof tongSoTu === 'number' && tongSoTu > 0) ? tongSoTu : words.length;
@@ -461,6 +494,7 @@ ${tenNgonNgu ? '- Ngôn ngữ từ gốc của lớp học: ' + tenNgonNgu + ' (
 - 🕐 Đồng hồ thật của người nhận (GMT+7): ${h} giờ, tức là ${buoi}.
 
 ⚠️ CHỈ ĐẠO DIỄN XUẤT:${personaRules}
+${notiWorldRules(p ? p.name : '', p ? p.world : '')}
 - 🕐 Bám đồng hồ: mọi mốc thời gian trong lời thoại phải khớp ${h} giờ (${buoi}); nếu mô tả vai có mốc giờ cố định lệch giờ thật (vd "2h sáng") thì PHẢI nói lái theo giờ thật, cấm bê mốc giờ của vai vào lời thoại.
 ${notiFluentRules(h, buoi, openSeed)}
 
@@ -474,7 +508,7 @@ ${p && p.tone ? '- Giữ đúng TONE LOCK ở cuối prompt (nó ghi đè mức 
 - 👥 XƯNG HÔ: CẤM tuyệt đối đại từ thô "mày", "tao", "chúng mày", "tụi bay","tụi tao",...
 - 🚫 VẠCH ĐỎ TUYỆT ĐỐI: cấm mọi hình ảnh chết chóc / nguy hiểm tính mạng; cấm đe dọa gây hoảng loạn thật; cấm văng đại từ thô (mày/tao/chúng mày) dưới mọi biến thể.
 - 🛑 CẤM GỢI DỤC / GỢI CẢM: cấm mọi hình ảnh thân mật hoặc dễ hiểu lầm tình ái (môi, hôn, thơm, ôm, ấp, quấn quýt, hơi thở, giường, phòng ngủ, tắm, kẹo ngọt dính người, cơ thể nóng bỏng); nghĩa từ mà là chất lỏng/chất bôi (mưa, dầu, mỡ, ướt, trơn) thì CẤM cho dính lên người, da, tóc, quần áo — chỉ được rơi vào đồ vật, sân vườn, nồi niêu, máy móc.
-- 🧊 Đạo cụ cơ thể người là vùng cấm: cấm mượn thân thể/cảm giác da thịt làm cảnh; bẻ lái sang cảnh đời thường vô tri (nấu ăn, thời tiết, sửa xe, dọn nhà, đi học muộn).
+- 🧊 Đạo cụ cơ thể người là vùng cấm: cấm mượn thân thể/cảm giác da thịt làm cảnh; bẻ lái sang sinh hoạt đời thường vô tri TRONG THẾ GIỚI CỦA NHÂN VẬT (nấu ăn, thời tiết, sửa xe, dọn nhà, đi học muộn — theo kiểu thế giới ấy).
     - Vai có màu tối thì CHỈ mượn giọng nói, phải bẻ nội dung sang hướng ấm áp đáng yêu.
     - CẤM từ khóa dễ dính spam: "KHẨN", "CẤP BÁCH", "CLICK NGAY", "BREAKING NEWS", "CHẤN ĐỘNG".
     - Cấm chép nguyên văn ví dụ trong mô tả vai và 3 ví dụ mẫu bên dưới.
@@ -482,6 +516,7 @@ ${SAFE_RULES}
 
 🎓 VÍ DỤ MẪU (HỌC CÁCH NEO "NGHĨA" SÁT "TỪ GỐC" & TUÂN THỦ MỌI LUẬT LỆ):
 - ⚠️ 3 ví dụ dưới đây CHỈ dạy cách neo nghĩa; CẤM bắt chước giọng điệu & cách xưng hô của chúng nếu vai/tông giọng của bạn khác.
+- 🌍 3 ví dụ dùng bối cảnh hiện đại vì vai mẫu không có thế giới riêng. Nếu vai CỦA BẠN có thế giới riêng, hãy đổi toàn bộ bối cảnh/đồ vật sang thế giới đó, chỉ giữ lại CÁCH neo nghĩa.
 
 👉 Ví dụ 1 (Vai Bác sĩ | 8h sáng | 5 từ | Tiếng Nhật):
 - Đạo cụ: "見ます" [khám (bệnh)] và "探します" [tìm, tìm kiếm (vật bị mất)].
@@ -508,7 +543,8 @@ ${SAFE_RULES}
 3. Xưng hô theo vai & cách gọi đã khai (vai dùng ngươi/ta, đồ đệ… thì giữ đúng; mặc định cậu/tớ, anh/em), chốt câu bằng mã [[DET:1,1]].
 
 ${p ? toneLockBlock(p.tone, p.call || '') : ''}
-    - Chỉ trả về lời thoại kèm mã [[DET:x,y]] ở cuối, 1 dòng, không markdown, không giải thích.
+    ${notiCreativeRules()}
+- Chỉ trả về lời thoại kèm mã [[DET:x,y]] ở cuối, 1 dòng, không markdown, không giải thích.
 `;
 
                             const kiemTraLoiThoai = (raw) => {
@@ -1079,7 +1115,8 @@ dueWords = [...chuaGui, ...daGuiRoi].slice(0, maxW);
                                 total: pick.total,
                                                                 rageLine: buildRageLine(alarm, rageDays),
                                 tone: pick.tone,
-                                call: pick.call
+                                call: pick.call,
+                                world: pick.world
                             };
                             if (!userData.personaTurn) userData.personaTurn = {};
                             userData.personaTurn[alarmKey] = pick.index;

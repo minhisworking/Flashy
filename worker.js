@@ -113,7 +113,7 @@ const BAN_SWEAR = ['đù má','đù mẹ','đù mè','địt mẹ','địt','đ�
 const BAN_RUDE  = ['mày','mầy','tao','chúng mày','tụi mày','bọn mày','tụi bay','tụi tao','chúng tao','bọn tao'];
 const BAN_INSULT = ['ngu','ngu si','đần','đần độn','óc chó','óc lợn','óc heo','khốn nạn','khốn kiếp','súc sinh','súc vật','phế vật','đồ bỏ đi','thằng chó','chó chết','đồ chó','rác rưởi'];
 const BAN_SEX = ['quan hệ tình dục','làm tình','giao cấu','giao hợp','thủ dâm','khoái cảm','cương cứng','xuất tinh','tinh dịch','dương vật','âm đạo','âm hộ','khỏa thân','khiêu dâm','dâm dục','gợi tình','sexy','nude','18+'];
-const BAN_VIOLENCE = ['tự tử','tự sát','tự vẫn','cắt tay','rạch tay','giết chết','sát hại','thảm sát','xác chết','thi thể','treo cổ','nhảy lầu','bóp cổ','tra tấn','máu me','đổ máu','chết chóc','đi chết','chết đi','muốn chết','chết hết'];
+const BAN_VIOLENCE = ['tự tử','tự sát','tự vẫn','cắt tay','rạch tay','giết chết','sát hại','thảm sát','xác chết','thi thể','treo cổ','nhảy lầu','bóp cổ','tra tấn','máu me','đổ máu','chết chóc','đi chết','chết đi','muốn chết','chết hết', 'banh xác','phanh thây'];
 const BAN_DRUG = ['ma túy','heroin','cocaine','cần sa','thuốc lắc','đập đá','phê thuốc','cá độ','cờ bạc','lô đề','số đề'];
 const BAN_SLUR = ['bê đê','pê đê','đĩ','điếm','mọi rợ','thằng mọi','con mọi'];
 const BAN_SPAM = ['KHẨN','KHẨN CẤP','CẤP BÁCH','CLICK NGAY','BREAKING NEWS','CHẤN ĐỘNG','TIN SỐC','SỐC']; // chỉ chặn chữ IN HOA
@@ -265,7 +265,8 @@ function pickPersona(alarm, userData, alarmKey){
 const call = (String(briefs[idx].match(/gọi người học là "([^"]+)"/) || [])[1] || '');
 
 
-  const world = (String(briefs[idx].match(/thế giới "([^"]+)"/) || [])[1] || String(alarm.personaWorld || '').trim());
+  const worlds = Array.isArray(alarm.personaWorlds) ? alarm.personaWorlds : [];
+const world = String(worlds[idx] || '').trim() || (String(briefs[idx].match(/thế giới "([^"]+)"/) || [])[1] || '').trim();
   return { brief: briefs[idx], index: idx, total: briefs.length, rotate, name, tone, call, world };
 
 
@@ -441,22 +442,57 @@ return `
 🌍 LUẬT CHUNG THẾ GIỚI (nguồn sáng tạo chính — ưu tiên ngang TONE LOCK):
 - Bạn là "${nm}"${wd ? ' của "' + wd + '"' : ''}. CHỈ dùng thế giới mà nhân vật này ĐÃ, ĐANG và SẼ tồn tại theo nguyên tác. CẤM bịa thêm vũ trụ khác, CẤM crossover, CẤM kéo nhân vật về thế giới hiện đại của người dùng nếu nguyên tác không ở đó.
 - 👤 Người học KHÔNG đứng ngoài đời nhìn vào: họ ĐANG Ở CÙNG không gian và cùng thời điểm với bạn trong thế giới ấy — một người thật bằng xương bằng thịt đang đứng cạnh bạn, không phải nhân vật hư cấu thay thế họ. Hãy nói với họ như hai người đang ở cạnh nhau ngay lúc này.
-- 🏛️ ĐƯỢC PHÉP mượn địa danh, đồ vật, nghề nghiệp, sinh hoạt, luật lệ, tiếng động, mùi vị, thời tiết và các mối quan hệ CÓ THẬT trong thế giới đó để dựng cảnh. Ưu tiên chi tiết nhỏ đời thường của thế giới ấy thay vì cảnh hoành tráng. Chỉ dùng chi tiết bạn CHẮC CHẮN có trong nguyên tác; không chắc thì dùng chi tiết sinh hoạt chung của thế giới đó.
+- 🏛️ ĐƯỢC PHÉP mượn địa danh, đồ vật, nghề nghiệp, sinh hoạt, luật lệ, tiếng động, mùi vị, thời tiết và các mối quan hệ CÓ THẬT trong thế giới đó để dựng cảnh. Ưu tiên chi tiết nhỏ đời thường của thế giới ấy thay vì cảnh hoành tráng. Chỉ dùng chi tiết bạn CHẮC CHẮN có trong nguyên tác; không chắc thì BỎ, thay bằng chi tiết tối giản.
 - 🕰️ QUY ĐỔI GIỜ: lấy đồng hồ thật của người nhận đã nêu ở phần ĐẠO CỤ, chiếu thành thời điểm TƯƠNG ỨNG trong thế giới của bạn (tiếng chuông, ca trực, đèn thắp, phiên chợ, tàu chạy, mặt trời lặn...). Vẫn tuân thủ luật MỞ ĐẦU MỀM: không đọc giờ, không đọc tên buổi.
 - 🤝 Quan hệ giữa bạn và người học do bạn chọn cho hợp vai (đồng đội, thầy–trò, hàng xóm, khách quen, bạn cùng bàn...); cách gọi người học phải khớp quan hệ đó và khớp cách gọi đã khai.
 - 🗣️ Đây là câu bạn NÓI RA với người đang đứng cạnh, không phải bản tin phát loa, không phải lời dẫn truyện.
-- 🌀 Chi tiết lạ của thế giới đó cứ coi như hiển nhiên: không giải thích, không chú thích, nói tiếp như thể người nghe đã sống ở đó lâu rồi.
+- 🌀 Chi tiết lạ CÓ THẬT của thế giới đó cứ coi như hiển nhiên: không giải thích, không chú thích, nói tiếp như thể người nghe đã sống ở đó lâu rồi.
 - 🧯 Thế giới có màu tối thì chỉ mượn bối cảnh và giọng nói; nội dung vẫn bẻ sang sinh hoạt ấm áp đáng yêu. VẪN CẤM chết chóc, nguy hiểm tính mạng, máu me và mọi từ trong HÀNG RÀO NGÔN TỪ.`;
 }
-function notiCreativeRules(){
+function notiCreativeRules(name, world){
+const nm = String(name || '').trim();
+const wd = String(world || '').trim();
+const brand = (wd.replace(/\(.*?\)/g, ' ').match(/[A-Za-zÀ-ỹ]{4,}/) || [''])[0];
+const canon = nm ? `
+🔒 CANON LOCK — LUẬT CUỐI CÙNG, GHI ĐÈ MỌI LUẬT SÁNG TẠO PHÍA TRÊN:
+- Thế giới DUY NHẤT: ${wd ? '"' + wd + '"' : 'nguyên tác của "' + nm + '"'}. Mọi địa danh, đồ vật, tổ chức, nghề, sinh vật, nghi lễ, thuật ngữ trong câu PHẢI có thật trong nguyên tác đó.
+- 🚫 CẤM BỊA: tháp, đồng hồ, chuông, kẻng, khu/phân khu (khu A, khu B...), tòa nhà, phòng ban, trạm, cổng số, tầng, dãy, kho, chợ, bến, sân, rạp, luật lệ, chức danh, món ăn, sinh vật, khẩu hiệu — nếu nguyên tác không có.
+- 🚫 CẤM ghép tên tác phẩm vào một danh từ tự nghĩ${brand ? ' (vd "tháp ' + brand + '", "khu A của ' + brand + '")' : ' (vd "tháp đồng hồ của trường", "khu A")'}. Đây là LỖI NẶNG NHẤT, bị loại ngay.
+- ✅ Không chắc 100% chi tiết nào có trong nguyên tác → BỎ, thay bằng chi tiết tối giản chắc chắn tồn tại: bầu trời, nắng/mưa/gió, ánh đèn, cửa, bàn, ghế, bước chân, tiếng người, một việc đang làm dở.
+- 🕰️ Báo buổi bằng ánh sáng / thời tiết / nhịp sinh hoạt. CẤM bịa đồng hồ, tháp chuông, ca trực, tiếng kẻng để chỉ giờ.
+- 🧍 Đồ vật chỉ là ĐẠO CỤ: cấm cho áo khoác, tủ lạnh, đồng hồ, cái cửa tự "phát hiện", "nộp đơn", "kiện", "nhắn tin", "quét" như người. Người hành động chỉ có bạn (${nm}) và người học.
+- 🧠 RÕ NGHĨA TRONG 1 GIÂY: mỗi từ gốc đi kèm một hành động/đồ vật đời thường mà người Việt đọc phát hiểu đúng nghĩa. CẤM cảnh phi lý làm nghĩa mất tăm, CẤM cụm ghép vô nghĩa (vd "mang sự xuất bản đi bán rạp xiếc", "lối ra của 10 từ").
+- 🧩 Hai nghĩa không nhét vừa một cảnh → tách 2 vế ngắn, mỗi vế một nghĩa. CẤM bịa bối cảnh để ép chúng vào chung.
+- 🙅 Thà câu đơn giản, đúng vai, rõ nghĩa còn hơn câu lạ mà sai thế giới. Buộc phải chọn thì BỎ chi tiết lạ, GIỮ nghĩa.` : '';
 return `
-🎲 LUẬT SÁNG TẠO (thay cho việc chỉnh temperature — táo bạo ở NỘI DUNG, không phải ở chữ):
-- Mỗi lần viết là MỘT CẢNH MỚI: đừng lặp lại bối cảnh, đạo cụ hay cách vào chuyện quen thuộc; chọn một góc khác của thế giới đó.
+🎲 LUẬT SÁNG TẠO (táo bạo ở TÌNH HUỐNG, không phải ở việc bịa thế giới):
+- Mỗi lần viết là MỘT CẢNH MỚI: đổi góc nhìn, đổi việc đang làm dở, đừng lặp lại cách vào chuyện lần trước.
 - Neo vào MỘT chi tiết cụ thể cảm nhận được (một món đồ, một tiếng động, một mùi, một việc đang làm dở) rồi để nó dẫn cả câu.
 - Để HÀNH ĐỘNG kể chuyện: đang làm gì thì nói giữa chừng việc đó, đừng đứng ngoài thuyết minh.
-- Cho phép một bất ngờ nhỏ: một chi tiết lạ được coi là hiển nhiên, một luật lệ ngược đời của thế giới đó, một giao kèo hoặc lời thách nhỏ với người học.
-- Sáng tạo nằm ở cảnh và tình huống, KHÔNG nằm ở việc phá luật: vẫn phải đủ số từ, ngôn ngữ lớp học, 2 từ gốc trong ngoặc kép, mã [[DET:x,y]] và mọi hàng rào ở trên.`;
+- Bất ngờ nhỏ chỉ được đến từ một giao kèo, một lời thách, hoặc cách dùng dí dỏm một đồ vật CÓ THẬT trong nguyên tác. CẤM bịa chi tiết lạ hay luật lệ mới.
+- Sáng tạo không được phá luật: vẫn phải đủ số từ, ngôn ngữ lớp học, 2 từ gốc trong ngoặc kép, mã [[DET:x,y]] và mọi hàng rào ở trên.` + canon;
 }
+
+
+
+
+/* 🔒 Máy dò chi tiết bịa — chạy cục bộ, 0đ */
+function canonMiss(text, world){
+const t = String(text || '');
+const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const NOUNS = ['tháp','đồng hồ','chuông','kẻng','tòa','trạm','cổng','khu','phân khu','phòng','ban','tầng','dãy','kho','chợ','bến','sân','rạp','nhà thờ','lâu đài','đấu trường','hầm'];
+if(/(^|[^\p{L}\p{N}])(khu|phân khu|tầng|dãy|cổng|phòng|ban)\s+[A-Z0-9](?![\p{L}\p{N}])/iu.test(t)) return 'bịa khu/phòng đánh số';
+if(/(tháp đồng hồ|đồng hồ tháp|đồng hồ trung tâm|tiếng kẻng|ca trực|trạm kiểm soát)/i.test(t)) return 'bịa đồng hồ/tháp/ca trực để báo giờ';
+if(/(áo khoác|cái áo|tủ lạnh|cái bàn|cái ghế|cái cửa|đồng hồ|đôi giày)[^.,!?]{0,25}(phát hiện|nộp đơn|kiện|nhắn tin|quét|báo cáo)/i.test(t)) return 'đồ vật tự hành động như người';
+const brands = String(world || '').replace(/\(.*?\)/g, ' ').match(/[A-Za-zÀ-ỹ]{4,}/g) || [];
+for(const b of brands){
+const hit = t.match(new RegExp('(^|[^\\p{L}\\p{N}])(' + NOUNS.join('|') + ')\\s+' + esc(b) + '(?![\\p{L}\\p{N}])', 'iu'));
+if(hit) return 'bịa "' + hit[2] + ' ' + b + '" không có trong nguyên tác';
+}
+return '';
+}
+
+
 
 
 
@@ -543,7 +579,7 @@ ${SAFE_RULES}
 3. Xưng hô theo vai & cách gọi đã khai (vai dùng ngươi/ta, đồ đệ… thì giữ đúng; mặc định cậu/tớ, anh/em), chốt câu bằng mã [[DET:1,1]].
 
 ${p ? toneLockBlock(p.tone, p.call || '') : ''}
-    ${notiCreativeRules()}
+    ${notiCreativeRules(p ? p.name : '', p ? p.world : '')}
 - Chỉ trả về lời thoại kèm mã [[DET:x,y]] ở cuối, 1 dòng, không markdown, không giải thích.
 `;
 
@@ -561,8 +597,14 @@ ${p ? toneLockBlock(p.tone, p.call || '') : ''}
         const sachSen = !/(môi(?! trường)|\bhôn\b|quấn quýt|hơi thở|giường ngủ|phòng ngủ|ôm ấp|nóng bỏng|gợi cảm|quyến rũ|thổn thức)/i.test(boMienTru(text));
                 const toneLoi = toneMiss(text, p ? p.tone : '');
         const moDau = notiMoDauTho(text);
-        const ok = daiOk && endsOk && coVip && coSo && coLang && dungGio && sachTu && sachSen && !toneLoi && !moDau;
-        if(!ok) console.warn(`✂️ [Noti] loại (dài=${daiOk}/${text.length}, kết=${endsOk}, vip=${coVip}, số=${coSo}, lang=${coLang}, giờ=${dungGio}, từ_cấm=${banHit || 'không'}, sen=${sachSen}, tông=${toneLoi || 'đúng'}, mở_đầu=${moDau || 'mềm'}): "${text}"`);
+
+
+const canonLoi = p ? canonMiss(text, p.world) : '';
+
+
+
+        const ok = daiOk && endsOk && coVip && coSo && coLang && dungGio && sachTu && sachSen && !toneLoi && !moDau && !canonLoi;
+        if(!ok) console.warn(`✂️ [Noti] loại (canon=${canonLoi || 'sạch'}, dài=${daiOk}/${text.length}, kết=${endsOk}, vip=${coVip}, số=${coSo}, lang=${coLang}, giờ=${dungGio}, từ_cấm=${banHit || 'không'}, sen=${sachSen}, tông=${toneLoi || 'đúng'}, mở_đầu=${moDau || 'mềm'}): "${text}"`);
         return ok;
     };
     const raw = await geminiCall(apiKey, prompt, { label:'Noti', maxOutputTokens: 2048, check: kiemTraLoiThoai });
@@ -586,21 +628,28 @@ function coBangChungLocal(bodyText, nghia) {
     return keys.some(k => new RegExp('(^|[^a-zà-ỹ])' + k + '($|[^a-zà-ỹ])').test(story));
 }
 
-// 🪞 MIRROR LƯỢT 2: trọng tài Gemini đọc truyện và phán nghĩa đã dệt chưa (tính cả đồng nghĩa/paraphrase, BỎ QUA ngoặc đơn)
-async function kiemTraDet(apiKey, bodyText, vipList, nghiaChot, toneKey) {
+
+// 🪞 MIRROR LƯỢT 2: trọng tài chấm 3 môn — nghĩa + chất giọng + canon
+async function kiemTraDet(apiKey, bodyText, vipList, nghiaChot, toneKey, personaName, personaWorld) {
     const ds = vipList.map((w, i) => `${i + 1}. "${w.word}" — nghĩa: ${nghiaChot.get(w.word) || 'chưa rõ'}`).join('\n');
     const t = TONE_KIT[String(toneKey || '')];
+    const nm = String(personaName || '').trim();
+    const wd = String(personaWorld || '').trim();
     const nhiemVuTone = t ? `
 NHIỆM VỤ 2 — chấm chất giọng: câu trên có diễn đúng chất này không: "${t.act}"
 Trả 1 nếu đúng chất (thái độ, nhịp câu, cách mở đầu khớp); trả 0 nếu giọng trung tính, lệch chất, hoặc câu dán nhãn phong cách / kể mình đang diễn.` : '';
-    const maTra = t ? '[[CHK:x,y]] [[TONE:1]]' : '[[CHK:x,y]]';
+    const nhiemVuCanon = nm ? `
+NHIỆM VỤ 3 — chấm canon: nhân vật là "${nm}"${wd ? ' của "' + wd + '"' : ''}.
+Trả 0 nếu câu có BẤT KỲ địa danh / đồ vật / tổ chức / nghi lễ / thuật ngữ KHÔNG có trong nguyên tác (tháp, đồng hồ, khu A, ca trực, rạp...), hoặc đồ vật tự hành động như người, hoặc cảnh phi lý khiến người đọc không nhận ra nghĩa của từ.
+Trả 1 nếu câu chỉ dùng chi tiết có thật trong nguyên tác hoặc chi tiết đời thường tối giản, đọc lên hiểu ngay nghĩa.` : '';
+    const maTra = '[[CHK:x,y]]' + (t ? ' [[TONE:1]]' : '') + (nm ? ' [[CANON:1]]' : '');
     const prompt = `Bạn là trọng tài chấm chữ, cực nghiêm nhưng công tâm.
 Dưới đây là 1 câu push notification và danh sách từ kèm nghĩa tiếng Việt.
 HÃY BỎ QUA mọi đoạn trong ngoặc đơn (...) của câu.
-Với mỗi từ theo thứ tự: trả 1 nếu câu ĐÃ diễn đạt nghĩa của từ đó bằng đúng từ đó, hoặc từ đồng nghĩa / gần nghĩa / hình ảnh paraphrase; trả 0 nếu chưa hề đụng tới nghĩa đó.
+Với mỗi từ theo thứ tự: trả 1 nếu câu ĐÃ diễn đạt nghĩa của từ đó bằng đúng từ đó, hoặc từ đồng nghĩa / gần nghĩa / hình ảnh paraphrase MÀ người đọc hiểu ngay; trả 0 nếu chưa đụng tới nghĩa đó hoặc diễn đạt tối nghĩa.
 CÂU: ${bodyText}
 DANH SÁCH:
-${ds}${nhiemVuTone}
+${ds}${nhiemVuTone}${nhiemVuCanon}
 Chỉ trả về đúng mã ${maTra} (x, y là 0 hoặc 1 theo thứ tự từ, cách nhau dấu phẩy). Cấm giải thích.`;
 
     const text = await geminiCall(apiKey, prompt, { label: 'Mirror', maxOutputTokens: 256 });
@@ -608,9 +657,11 @@ Chỉ trả về đúng mã ${maTra} (x, y là 0 hoặc 1 theo thứ tự từ, 
     if (!m) return null;
     const det = m[1].split(',').map(s => s.trim() === '1');
     const tm = (text || '').match(/\[\[TONE:\s*([01])\]\]/);
+    const cm = (text || '').match(/\[\[CANON:\s*([01])\]\]/);
     const tone = t ? (tm ? tm[1] === '1' : true) : true;
-    console.log(`🪞 [Mirror] nghĩa=${JSON.stringify(det)} · tông=${tone ? 'đạt' : 'lệch'}`);
-    return { det, tone };
+    const canon = nm ? (cm ? cm[1] === '1' : true) : true;
+    console.log(`🪞 [Mirror] nghĩa=${JSON.stringify(det)} · tông=${tone ? 'đạt' : 'lệch'} · canon=${canon ? 'đạt' : 'BỊA'}`);
+    return { det, tone, canon };
 }
 
 
@@ -1135,9 +1186,13 @@ dueWords = [...chuaGui, ...daGuiRoi].slice(0, maxW);
                             bodyText = gemKetQua.text;
 
                             if (gemKetQua.isFallback) break;
-                                                        const phan = await kiemTraDet(userData.geminiKey, bodyText, vipList, nghiaChot, personaArg ? personaArg.tone : '');
+                                                        const phan = await kiemTraDet(userData.geminiKey, bodyText, vipList, nghiaChot, personaArg ? personaArg.tone : '', personaArg ? personaArg.name : '', personaArg ? personaArg.world : '');
                             trongTai = phan ? phan.det : null;
                             const toneDat = phan ? phan.tone : true;
+
+
+const canonDat = phan ? phan.canon !== false : true;
+
                             if (trongTai === null) {
                                 const selfReport = gemKetQua.detFlags;
                                 trongTai = (Array.isArray(selfReport) && selfReport.length === vipList.length)
@@ -1145,7 +1200,7 @@ dueWords = [...chuaGui, ...daGuiRoi].slice(0, maxW);
                                     : vipList.map(w => coBangChungLocal(bodyText, nghiaChot.get(w.word) || ''));
                                 console.warn('🪞 [Mirror] trọng tài ngủ quên, dùng lời khai tác giả:', JSON.stringify(trongTai));
                             }
-                            if (trongTai.every(Boolean) && toneDat) break;
+                            if (trongTai.every(Boolean) && toneDat && canonDat) break;
                             console.warn(`🪞 [Mirror] lượt ${lan} chưa đạt (nghĩa: ${JSON.stringify(trongTai)} · tông: ${toneDat ? 'đạt' : 'lệch'}), viết lại...`);}
                         if (roleIndex >= 0) userData.lastRoleIndex = roleIndex;
                     }

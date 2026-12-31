@@ -4249,39 +4249,52 @@ ondrop="event.preventDefault(); this.style.borderColor='var(--border)'; handleAi
 
 
 
-// 🛡️ HÀM LƯU TỪ VỰNG — chỉ 1 backup, tự dọn chỗ khi đầy
+// ===== 🗄️ INDEXEDDB — KHO CHÍNH, KHÔNG TRẦN 5MB =====
+let _idbP = null;
+function idbOpen(){
+if (_idbP) return _idbP;
+_idbP = new Promise((res, rej) => {
+const rq = indexedDB.open('FlashyDB', 1);
+rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+rq.onsuccess = () => res(rq.result);
+rq.onerror = () => rej(rq.error);
+});
+return _idbP;
+}
+function idbGet(k){
+return idbOpen().then(db => new Promise((res, rej) => {
+const r = db.transaction('kv','readonly').objectStore('kv').get(k);
+r.onsuccess = () => res(r.result);
+r.onerror = () => rej(r.error);
+}));
+}
+function idbSet(k, v){
+return idbOpen().then(db => new Promise((res, rej) => {
+const r = db.transaction('kv','readwrite').objectStore('kv').put(v, k);
+r.onsuccess = () => res();
+r.onerror = () => rej(r.error);
+}));
+}
+// 🛡️ HÀM LƯU TỪ VỰNG — IDB làm kho, localStorage làm gương
 function saveVocab() {
 const data = JSON.stringify(vocab);
-let saved = false;
-try {
-localStorage.setItem('Flashy_data', data);
-saved = true;
-} catch (e) {
-// Hết chỗ: hy sinh các bản backup để cứu dữ liệu chính
+idbSet('Flashy_data', data).catch(e => {
+_logSilent(e, 'saveVocab-idb');
+if (!window._idbWarned) {
+window._idbWarned = true;
+showCenterPopup('🚨 Không ghi được IndexedDB! Bấm 📤 Backup xuất JSON ngay kẻo mất dữ liệu nha!', 6000);
+}
+});
+try { localStorage.setItem('Flashy_data', data); } catch (e) { /* gương tràn thì chịu, kho chính vẫn đủ */ }
+try { localStorage.setItem('Flashy_local_savedAt', String(Date.now())); } catch (e) {}
+idbGet('Flashy_backup_1').then(old => {
+if (old !== data) return idbSet('Flashy_backup_1', data);
+}).catch(e => _logSilent(e, 'saveVocab-backup'));
 try {
 localStorage.removeItem('Flashy_backup_1');
 localStorage.removeItem('Flashy_backup_2');
 localStorage.removeItem('Flashy_backup_3');
-localStorage.setItem('Flashy_data', data);
-saved = true;
-} catch (e2) {
-showCenterPopup('🚨 Từ vựng đã vượt trần ~5MB của localStorage! Bấm 📤 Backup xuất file JSON NGAY kẻo mất dữ liệu, rồi bật ☁️ đám mây nha!', 6000);
-}
-}
-if (saved) {
-try { localStorage.setItem('Flashy_local_savedAt', String(Date.now())); } catch (e) {}
-// Chỉ giữ 1 backup gần nhất, dọn bản 2/3 cũ cho thoáng
-try {
-localStorage.removeItem('Flashy_backup_2');
-localStorage.removeItem('Flashy_backup_3');
-if (localStorage.getItem('Flashy_backup_1') !== data) {
-localStorage.setItem('Flashy_backup_1', data);
-}
-} catch (e) {
-// Không đủ chỗ cho backup → bỏ backup, giữ chỗ cho dữ liệu chính
-try { localStorage.removeItem('Flashy_backup_1'); } catch (e2) {}
-}
-}
+} catch (e) {}
 if (typeof scheduleBackendSync === 'function') {
 try { scheduleBackendSync(); } catch (e) { _logSilent(e, 'saveVocab-sync-backend'); }
 }
@@ -4320,18 +4333,27 @@ const LEGACY_KEYS = {
 function migrateLegacyKeys(){ Object.entries(LEGACY_KEYS).forEach(([o,n])=>{ const ov=localStorage.getItem(o), nv=localStorage.getItem(n); if(ov!==null&&nv===null){ try{localStorage.setItem(n,ov);}catch(e){} } }); }
 migrateLegacyKeys();
 
-let vocab;
-try {
-    vocab = JSON.parse(localStorage.getItem('Flashy_data') || '[]');
-    if (!Array.isArray(vocab)) vocab = [];
-} catch (e) {
-    console.error('localStorage hỏng, khởi tạo mảng rỗng');
-    vocab = [];
+let vocab = [];
+function loadVocab(){
+return idbGet('Flashy_data').then(raw => {
+if (raw != null) {
+vocab = JSON.parse(raw);
+} else {
+const legacy = localStorage.getItem('Flashy_data');
+vocab = legacy ? JSON.parse(legacy) : [];
+if (legacy) idbSet('Flashy_data', legacy).catch(e => _logSilent(e, 'migrate-idb'));
+}
+if (!Array.isArray(vocab)) vocab = [];
+}).catch(e => {
+_logSilent(e, 'loadVocab-idb');
+try { vocab = JSON.parse(localStorage.getItem('Flashy_data') || '[]'); } catch (e2) { vocab = []; }
+if (!Array.isArray(vocab)) vocab = [];
+});
 }
 
 
 // ===== MIGRATION: Chuyển dữ liệu cũ sang format mới =====
-(function migrateVocabFormat() {
+function migrateVocabFormat() {
   const needNumFix = !localStorage.getItem('Flashy_numfix_v1');
   localStorage.setItem('Flashy_numfix_v1', '1');
   let changed = false;
@@ -4363,7 +4385,7 @@ try {
     v.definition = def;
   });
   if (changed) saveVocab();
-})();
+}
 
 
 
@@ -9802,7 +9824,7 @@ if(e.key===' '){ e.preventDefault(); setFlipped(!flipped); }
 });
 if('speechSynthesis' in window){ window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged=()=>window.speechSynthesis.getVoices(); }
 $('sort').value=localStorage.getItem('Flashy_sort')||'az';
-fillLangSelects(); updateDirBtn(); renderFrontChecklist(); renderBackChecklist(); initMultiLabel(); setTimeout(init, 0);
+fillLangSelects(); updateDirBtn(); renderFrontChecklist(); renderBackChecklist(); initMultiLabel(); loadVocab().then(function(){ migrateVocabFormat(); init(); });
 
 
 
@@ -13199,7 +13221,7 @@ HELP_DATA.push(
 <p>Bản đẩy mây được nén; nếu vượt <b>~950KB</b> app tự <b>lược bỏ ảnh</b> để vừa. Vẫn nặng nữa thì app báo và tạm dừng.</p>
 <div class="hb-tip">💡 Cách giảm: gỡ ảnh nền theme (🎨), gỡ bớt ảnh/GIF nặng của từ, hoặc bỏ tick mục ảnh khi đẩy.</div>`},
 {id:'backup.rolling', title:'Backup tự động 3 lớp trong máy', k:'backup tu dong 3 lop rolling trong may', b:`
-<p>Mỗi lần lưu từ, app tự giữ <b>1 bản backup gần nhất</b> ngay trong trình duyệt (Flashy_backup_1).</p>
+<p>Mỗi lần lưu từ, app tự giữ <b>1 bản backup gần nhất</b> trong IndexedDB (Flashy_backup_1).</p>
 <p>Lỡ thao tác sai, bạn có thể nhờ khôi phục từ các bản này. Vẫn nên xuất JSON / đẩy mây định kỳ để chắc ăn.</p>`},
 {id:'backup.keys', title:'🔑 API key trong backup — cẩn thận', k:'api key trong backup can than chia se bao mat', b:`
 <p>Mục 5 của backup gồm hồ sơ + <b>Gemini / Giphy / YouTube key</b>. Key lưu cục bộ nhưng <b>nằm trong file backup</b> nếu bạn tick mục 5.</p>
@@ -13250,7 +13272,7 @@ HELP_DATA.push(
 {id:'faq.img', title:'Ảnh/GIF không hiện', k:'anh gif khong hien url truc tiep tai file', b:`
 <ul class="hb-list"><li>URL phải là ảnh trực tiếp (.jpg/.png/.gif...), không phải link trang web.</li><li>Tải file ≤8MB; app tự nén nhưng file hỏng thì chịu.</li><li>Bấm 🔄 đổi mẻ gợi ý, hoặc dán URL khác / tải từ máy.</li></ul>`},
 {id:'faq.lost', title:'Lỡ xóa dữ liệu — khôi phục', k:'lo xoa du lieu khoi phuc backup keo ve', b:`
-<ul class="hb-list"><li>Có file JSON: 📂 Nhập → chọn file backup.</li><li>Có mây: ☁️ → 💾 Kéo về máy.</li><li>Chưa có cả hai: trong máy còn 1 bản backup tự động (Flashy_backup_1) — nhờ khôi phục từ đó.</li></ul>`},
+<ul class="hb-list"><li>Có file JSON: 📂 Nhập → chọn file backup.</li><li>Có mây: ☁️ → 💾 Kéo về máy.</li><li>Chưa có cả hai: trong máy còn 1 bản backup tự động trong IndexedDB (Flashy_backup_1) — nhờ khôi phục từ đó.</li></ul>`},
 {id:'faq.terms', title:'Từ điển thuật ngữ nhanh', k:'tu dien thuat ngu multiverse vu tru nhom q sm2 furigana downstep', b:`
 <ul class="hb-list"><li><b>Multiverse</b>: bộ từ theo cặp ngôn ngữ. <b>Vũ trụ</b>: tag chủ đề trong [ngoặc vuông]. <b>Nhóm</b>: folder xếp gọn, không đổi dữ liệu.</li><li><b>Điểm nhớ / q</b>: mức thuộc 0–100 quy ra q. <b>SM-2</b>: thuật toán tự hẹn lịch ôn.</li><li><b>Furigana</b>: phiên âm nhỏ trên Kanji. <b>Downstep</b>: ký hiệu cao độ ⓿–❹ tiếng Nhật.</li></ul>`}
 ]}
@@ -23837,7 +23859,7 @@ function cloudPull(btn){
   const F = window.FB_AUTH;
   if(!F || !F.auth.currentUser){ cloudSyncStatus('🚨 Chưa đăng nhập mà sếp!', false); return; }
   cloudFetchMeta().then(meta => {
-    let msg = '⬇️ Máy sẽ giống hệt đám mây (' + (meta ? meta.wordCount : 0) + ' từ). Phần chưa đẩy lên sẽ mất (máy đã có backup tự động 1 lớp). Tiếp?';
+    let msg = '⬇️ Máy sẽ giống hệt đám mây (' + (meta ? meta.wordCount : 0) + ' từ). Phần chưa đẩy lên sẽ mất (máy đã có backup tự động 1 lớp trong IndexedDB). Tiếp?';
     if (meta && meta.strippedImages) msg += ' ⚠️ Bản mây đã lược ảnh — ảnh trùng từ ở máy sẽ được giữ lại.';
     if (btn && typeof window.showCustomConfirm === 'function') window.showCustomConfirm(btn, msg, doCloudPull);
     else doCloudPull();

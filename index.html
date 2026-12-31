@@ -2373,6 +2373,23 @@ body, p, div, .modal-content, .word-list {
 
 /* ===== 📖 CẨM NANG FLASHY (HELP TREE) ===== */
 .hb-modal{ max-width:780px; height:88vh; display:flex; flex-direction:column; overflow:hidden; padding:0 !important; }
+
+
+#help-modal{ z-index:2147483000 !important; }
+.hb-suggest{ margin:0 0 10px; padding:10px 12px; border:1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius:12px; background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 10%, var(--bg)), color-mix(in srgb, var(--subtopic) 9%, var(--bg))); }
+.hb-suggest-head{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:11.5px; font-weight:700; color:var(--accent); margin-bottom:8px; }
+.hb-suggest-ctx{ padding:2px 10px; border-radius:999px; background:color-mix(in srgb, var(--accent) 16%, var(--card-bg)); border:1px solid color-mix(in srgb, var(--accent) 45%, transparent); color:var(--accent); }
+.hb-suggest-hint{ margin-left:auto; font-weight:600; font-size:10.5px; color:#64748b; }
+.hb-suggest-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+.hb-chip{ display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:999px; border:1px solid var(--border); background:var(--card-bg); color:#cbd5e1; font-size:12px; font-weight:600; cursor:pointer; transition:transform .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease; animation:hbChipIn .3s ease backwards; }
+.hb-chip:hover{ border-color:var(--accent); color:var(--accent); transform:translateY(-1px); box-shadow:0 3px 12px color-mix(in srgb, var(--accent) 25%, transparent); }
+.hb-chip-ic{ font-size:13px; line-height:1; }
+@keyframes hbChipIn{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce){ .hb-chip{ animation:none; transition:none; } }
+
+
+
+
 .hb-top{ flex:none; padding:18px 52px 12px 22px; border-bottom:1px solid var(--border); background:linear-gradient(160deg, color-mix(in srgb, var(--accent) 10%, var(--card-bg)), var(--card-bg) 65%); }
 .hb-h2{ color:var(--accent); margin:0; font-size:21px; }
 .hb-sub{ margin:4px 0 12px; font-size:12px; color:#94a3b8; }
@@ -2428,9 +2445,14 @@ body, p, div, .modal-content, .word-list {
 
 .hb-bubble-btn{ margin-left:8px; padding:12px 16px; font-size:18px; line-height:1; border-radius:10px; border:1px solid var(--accent); background:var(--bg); cursor:pointer; vertical-align:middle; }
 .hb-bubble-btn:hover{ background:color-mix(in srgb, var(--accent) 14%, var(--bg)); }
-.hb-bubble{ display:none; position:fixed; right:12px; top:45%; width:56px; height:56px; border-radius:50%; align-items:center; justify-content:center; font-size:26px; background:var(--card-bg); border:2px solid var(--accent); box-shadow:0 6px 20px rgba(0,0,0,.45); cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none; z-index:10002; }
+.hb-bubble{ display:none; position:fixed; right:12px; top:45%; width:56px; height:56px; border-radius:50%; align-items:center; justify-content:center; font-size:26px; background:var(--card-bg); border:2px solid var(--accent); box-shadow:0 6px 20px rgba(0,0,0,.45); cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none; z-index:2147483001; }
 body.help-bubble-on .hb-bubble{ display:flex; }
 body.help-bubble-on .hb-bubble-btn{ display:none; }
+
+
+body.bomb-active .hb-bubble{ display:none !important; }
+body.bomb-active #help-modal{ display:none !important; }
+
 #help-modal.active + .hb-bubble{ box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent), 0 6px 20px rgba(0,0,0,.45); }
 
 
@@ -4389,7 +4411,8 @@ const quotaGB = (est.quota || 0) / 1073741824;
 const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : false;
 const raw = localStorage.getItem('Flashy_data');
 const mirrorTxt = raw ? ('gương localStorage ' + (raw.length / 1048576).toFixed(2) + 'MB') : 'gương localStorage đang nghỉ (data vượt ngưỡng an toàn)';
-box.innerHTML = '🗄️ App đang dùng <b style="color:var(--accent);">' + usedMB.toFixed(1) + ' MB</b> / hạn mức trình duyệt ~' + quotaGB.toFixed(0) + ' GB · ' + mirrorTxt + '<br>'
+box.innerHTML = '🗄️ App đang dùng <b style="color:var(--accent);">' + usedMB.toFixed(1) + ' MB</b> / ngân sách app ' + APP_BUDGET_MB + ' MB · trần trình duyệt ~' + quotaGB.toFixed(0) + ' GB · ' + mirrorTxt + '<br>'
+
 + (persisted ? '🔒 Trình duyệt cam kết không tự dọn dữ liệu app.' : '⚠️ Máy hết chỗ thì trình duyệt có thể tự dọn — nhớ ☁️ đẩy mây / 📤 xuất JSON định kỳ nha.')
 + '<br><button type="button" class="btn-primary" style="margin-top:6px; padding:6px 12px; font-size:12px;" onclick="cleanupStorage(this)">🧹 Dọn backup & đo lại</button>';
 } catch (e) {
@@ -12908,6 +12931,10 @@ hideExamTimer();
 <div class="hb-top">
 <h2 class="hb-h2">📖 Cẩm nang Flashy</h2>
 <p class="hb-sub">Sổ tay toàn bộ tính năng · bấm mục để mở · tìm không dấu cũng được</p>
+
+
+<div id="help-suggest" class="hb-suggest" style="display:none;"></div>
+
 <div class="hb-search-row">
 <input type="text" id="help-search" autocomplete="off" placeholder="🔍 Tìm: furigana, báo thức, gộp, backup..." oninput="helpOnSearch()">
 <button type="button" id="help-search-clear" class="hb-clear" onclick="helpClearSearch()" title="Xóa tìm kiếm" style="display:none;">✕</button>
@@ -12989,6 +13016,10 @@ const tree=$('help-tree'); if(!tree) return;
 if(q && !helpQuery) helpSearchSnapshot=new Set(helpOpenSet||helpLoadOpen());
 if(!q && helpQuery && helpSearchSnapshot){ helpOpenSet=helpSearchSnapshot; helpSearchSnapshot=null; helpSaveOpen(); }
 helpQuery=q;
+
+const sg = $('help-suggest'); if (sg) sg.style.display = (q || !sg.innerHTML) ? 'none' : '';
+
+
 let hits=0, chs=0, total=0;
 HELP_DATA.forEach(function(ch){
 const chEl=tree.querySelector('[data-hb="'+ch.id+'"]'); if(!chEl) return;
@@ -13040,6 +13071,63 @@ const el=document.querySelector('#help-tree [data-hb="'+id+'"]');
 if(el){ el.scrollIntoView({behavior:'smooth',block:'start'}); el.classList.add('hb-flash'); setTimeout(function(){ el.classList.remove('hb-flash'); },1200); }
 if(typeof Sounds!=='undefined') Sounds.ding();
 }
+
+
+
+/* ===== 🧭 GỢI Ý THEO NGỮ CẢNH — mở cẩm nang là thấy ngay mục đang cần ===== */
+function helpContext(){
+const on = id => { const el = $(id); return !!el && el.classList.contains('active'); };
+const skillItem = { nghe:'test.nghe', noi:'test.noi', doc:'test.doc', viet:'test.viet', hocthuoc:'test.ht' };
+const skillName = { nghe:'🎧 Nghe', noi:'🗣️ Nói', doc:'📖 Đọc', viet:'✍️ Viết', hocthuoc:'📝 Chép từ' };
+if (on('ocr-modal')) return { label:'📝 Chép từ', items:['test.ht','test.htlimit','test.result','ai.scan','faq.ai'] };
+if (on('test-modal')) { const s = (typeof TEST !== 'undefined' && TEST && TEST.skill) || ''; return { label:'🎯 Bài thi ' + (skillName[s] || 'kiểm tra'), items:[skillItem[s] || 'test.setup','test.timer','test.result','test.req'] }; }
+if (on('pretest-modal')) { const s = (typeof PRETEST !== 'undefined' && PRETEST && PRETEST.skill) || ''; return { label:'🎯 Chuẩn bị ' + (skillName[s] || 'kiểm tra'), items:['test.setup', skillItem[s] || 'test.min','test.untested','test.min','org.multims'] }; }
+if (on('bomb-modal') || (typeof isShowingBomb !== 'undefined' && isShowingBomb) || (typeof bombModeEnabled !== 'undefined' && bombModeEnabled)) return { label:'💣 Mode Nguy Hiểm', items:['bomb.defuse','bomb.tools','bomb.timer','bomb.life','bomb.boom'] };
+if (on('img-modal')) return { label:'🖼️ Gắn ảnh cho từ', items:['card.img','faq.img','backup.size'] };
+if (on('ai-group-modal')) return { label:'🪄 AI gợi ý nhóm', items:['org.aigroup','org.folders','ai.key','faq.ai'] };
+if (on('ai-modal')) return { label:'✨ Hỏi AI', items:['ai.parts','ai.manual','ai.scan','ai.hl','ai.preview','faq.ai'] };
+if (on('import-modal')) return { label:'📂 Nhập từ / backup', items:['start.import','backup.restore','org.multi','ui.dup'] };
+if (on('add-modal')) return { label:'➕ Thêm từ mới', items:['start.add','org.verse','org.multi','card.img'] };
+if (on('edit-modal')) return (typeof editMulti !== 'undefined' && editMulti)
+? { label:'🖊️ Sửa nhiều từ', items:['ui.multiedit','ui.selected','ui.sort','org.verse'] }
+: { label:'✏️ Chỉnh sửa từ', items:['org.verse','org.multi','card.img','ui.dup'] };
+if (on('profile-modal')) return { label:'🪪 Hồ sơ người học', items:['test.req','ai.key','alarm.req'] };
+if (on('backup-modal')) { const c = $('bk-cloud'); return (c && c.style.display !== 'none')
+? { label:'☁️ Sao lưu đám mây', items:['backup.auth','backup.pushpull','backup.auto','backup.size','store.meter'] }
+: { label:'📤 Sao lưu cục bộ', items:['backup.local','backup.drill','backup.restore','backup.keys','store.meter'] }; }
+if (on('theme-modal')) return { label:'🎨 Chỉnh theme', items:['ui.colors','ui.bg','ui.themes','store.5mb'] };
+if (on('theme-manager-modal')) return { label:'🎨 Danh sách theme', items:['ui.themes','ui.colors','ui.bg'] };
+if (on('notif-settings-modal')) return { label:'🔔 Cài đặt báo thức', items:['alarm.freq','alarm.scope','alarm.msg','alarm.req','alarm.how'] };
+if (on('alarm-list-modal')) return { label:'🔔 Báo thức nhắc học', items:['alarm.list','alarm.req','alarm.freq','alarm.scare'] };
+if (on('dup-modal')) return { label:'👯 Trùng lặp', items:['ui.dup','ui.selected','backup.restore'] };
+if (on('scare-modal')) return { label:'🚨 Cứu từ sắp quên', items:['alarm.scare','card.q','alarm.how'] };
+if (on('add-verse-modal') || on('folder-modal') || on('verse-rename-popup') || on('verse-del-confirm')) return { label:'🌠 Vũ trụ & nhóm', items:['org.verse','org.folders','org.menu','org.remix'] };
+if (on('add-multi-modal') || on('mfolder-modal') || on('multi-rename-popup') || on('multi-merge-popup') || on('multi-del-confirm')) return { label:'🌌 Multiverse & nhóm', items:['org.multi','org.folders','org.menu','org.merge'] };
+const radio = $('radio-panel');
+if (radio && !radio.classList.contains('hidden')) return { label:'📻 Radio ôn bài', items:['ui.radio','ui.sound','ui.offline'] };
+if (document.body.classList.contains('fullscreen-mode')) return { label:'⛶ Toàn màn hình', items:['card.full','card.rate','card.hide'] };
+return { label:'🏠 Màn hình chính', items:['start.first','card.flip','card.rate','backup.local','store.map'] };
+}
+function helpRenderSuggest(){
+const box = $('help-suggest');
+if (!box) return;
+const ctx = helpContext();
+const chips = [];
+ctx.items.forEach(function(id, i){
+let hit = null;
+for (const ch of HELP_DATA) { const it = ch.items.find(x => x.id === id); if (it) { hit = { ch, it }; break; } }
+if (!hit) return;
+chips.push('<button type="button" class="hb-chip" style="animation-delay:' + (i * 45) + 'ms" onclick="helpGoTo(\'' + hit.it.id + '\')" title="Chương: ' + esc(hit.ch.title) + '"><span class="hb-chip-ic">' + hit.ch.icon + '</span><span>' + esc(hit.it.title) + '</span></button>');
+});
+if (!chips.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+box.innerHTML = '<div class="hb-suggest-head"><span>✨ Bạn đang ở</span><span class="hb-suggest-ctx">' + esc(ctx.label) + '</span><span class="hb-suggest-hint">bấm chip để mở ngay 👇</span></div><div class="hb-suggest-chips">' + chips.join('') + '</div>';
+box.style.display = '';
+}
+
+
+
+
+
 function renderHelpTree(){
 const tree=$('help-tree'); if(!tree) return;
 if(!helpOpenSet) helpOpenSet=helpLoadOpen();
@@ -13340,9 +13428,10 @@ HELP_DATA.push(
 {id:'backup.size', title:'Giới hạn dung lượng & lược ảnh', k:'gioi han dung luong 950kb luoc anh nang', b:`
 <p>Bản đẩy mây được nén; nếu vượt <b>~950KB</b> app tự <b>lược bỏ ảnh</b> để vừa. Vẫn nặng nữa thì app báo và tạm dừng.</p>
 <div class="hb-tip">💡 Cách giảm: gỡ ảnh nền theme (🎨), gỡ bớt ảnh/GIF nặng của từ, hoặc bỏ tick mục ảnh khi đẩy.</div>`},
-{id:'backup.rolling', title:'Backup tự động 3 lớp trong máy', k:'backup tu dong 3 lop rolling trong may', b:`
-<p>Mỗi lần lưu từ, app tự giữ <b>1 bản backup gần nhất</b> trong IndexedDB (Flashy_backup_1).</p>
-<p>Lỡ thao tác sai, bạn có thể nhờ khôi phục từ các bản này. Vẫn nên xuất JSON / đẩy mây định kỳ để chắc ăn.</p>`},
+{id:'backup.rolling', title:'Backup tự động trong máy (IndexedDB)', k:'backup tu dong indexeddb 1 ban 10 phut rolling trong may', b:`
+<p>Cứ <b>10 phút</b> khi có thay đổi, app giữ <b>1 bản backup gần nhất</b> trong IndexedDB (Flashy_backup_1) — không ghi mỗi lần lưu để khỏi phình bộ nhớ.</p>
+<p>Các bản backup kiểu cũ (3 lớp trong localStorage) đã được dọn tự động khi nâng cấp.</p>
+<div class="hb-tip">💡 Vẫn nên 📤 xuất JSON / ☁️ đẩy mây định kỳ cho chắc. <button class="hb-link" onclick="helpGoTo('store.map')">→ Hiểu 3 tầng kho</button></div>`},
 {id:'backup.keys', title:'🔑 API key trong backup — cẩn thận', k:'api key trong backup can than chia se bao mat', b:`
 <p>Mục 5 của backup gồm hồ sơ + <b>Gemini / Giphy / YouTube key</b>. Key lưu cục bộ nhưng <b>nằm trong file backup</b> nếu bạn tick mục 5.</p>
 <div class="hb-warn">⚠️ Đừng gửi file backup có key cho người khác. Muốn chia sẻ từ vựng: bỏ tick mục 5 hoặc chỉ xuất Excel.</div>`}
@@ -13386,13 +13475,15 @@ HELP_DATA.push(
 {id:'faq.push', title:'Không nhận được thông báo', k:'khong nhan duoc thong bao push bao thuc', b:`
 <ol class="hb-steps"><li>Đã đăng nhập ☁️ chưa? Đã xác thực email chưa?</li><li>Trình duyệt đã cấp quyền thông báo chưa?</li><li>Báo thức đang gạt BẬT và đúng giờ/thứ chưa?</li></ol>
 <p>Đủ 3 điều kiện ở <button class="hb-link" onclick="helpGoTo('alarm.req')">→ Điều kiện báo thức</button> thì push mới chạy.</p>`},
-{id:'faq.storage', title:'Bộ nhớ trình duyệt đầy', k:'bo nho trinh duyet day localStorage quota', b:`
-<p>App báo "⚠️ Bộ nhớ trình duyệt đầy" khi localStorage hết chỗ. Cách xử lý:</p>
-<ul class="hb-list"><li>Gỡ ảnh nền theme (🎨) và bớt ảnh/GIF nặng của từ.</li><li>📤 Backup ngay rồi dọn dữ liệu cũ.</li><li>Đẩy ☁️ bản nặng sẽ tự lược ảnh nếu vượt ~950KB.</li></ul>`},
+{id:'faq.storage', title:'Bộ nhớ trình duyệt đầy — hiểu đúng rồi xử lý', k:'bo nho trinh duyet day localstorage quota indexeddb 5mb bao full', b:`
+<p>Trình duyệt có <b>2 kho riêng</b>: localStorage (~5MB, không hiện trong biểu đồ Usage của DevTools) và IndexedDB (rất lớn). Từ vựng hiện nằm trong IndexedDB nên gần như không còn chạm trần 5MB.</p>
+<ul class="hb-list"><li>Mở <b class="hb-btn">📤 Backup</b> → xem đồng hồ 🗄️ để biết app đang dùng bao nhiêu.</li><li>Bấm <b>🧹 Dọn backup & đo lại</b> — chỉ xóa backup tự động, không xóa từ.</li><li>Vẫn nặng: 📤 xuất JSON cất riêng, gỡ bớt ảnh/GIF nặng, hoặc ☁️ đẩy mây (bản nặng tự lược ảnh).</li></ul>
+<p>Giải thích đầy đủ, dễ hiểu: <button class="hb-link" onclick="helpGoTo('store.map')">→ 🗄️ Bộ nhớ & dữ liệu của bạn</button></p>`},
 {id:'faq.img', title:'Ảnh/GIF không hiện', k:'anh gif khong hien url truc tiep tai file', b:`
 <ul class="hb-list"><li>URL phải là ảnh trực tiếp (.jpg/.png/.gif...), không phải link trang web.</li><li>Tải file ≤8MB; app tự nén nhưng file hỏng thì chịu.</li><li>Bấm 🔄 đổi mẻ gợi ý, hoặc dán URL khác / tải từ máy.</li></ul>`},
-{id:'faq.lost', title:'Lỡ xóa dữ liệu — khôi phục', k:'lo xoa du lieu khoi phuc backup keo ve', b:`
-<ul class="hb-list"><li>Có file JSON: 📂 Nhập → chọn file backup.</li><li>Có mây: ☁️ → 💾 Kéo về máy.</li><li>Chưa có cả hai: trong máy còn 1 bản backup tự động trong IndexedDB (Flashy_backup_1) — nhờ khôi phục từ đó.</li></ul>`},
+{id:'faq.lost', title:'Lỡ xóa dữ liệu — khôi phục', k:'lo xoa du lieu khoi phuc backup keo ve idb guong', b:`
+<ul class="hb-list"><li>Có file JSON: 📂 Nhập → chọn file backup.</li><li>Có mây: ☁️ → 💾 Kéo về máy.</li><li>Chưa có cả hai: trong máy còn <b>1 bản backup tự động trong IndexedDB</b> + gương localStorage — có thể nhờ khôi phục từ đó.</li></ul>
+<div class="hb-warn">⚠️ Đừng bấm "Clear site data" trong DevTools — bay cả IndexedDB lẫn gương. <button class="hb-link" onclick="helpGoTo('store.full')">→ Cách dọn đúng</button></div>`},
 {id:'faq.terms', title:'Từ điển thuật ngữ nhanh', k:'tu dien thuat ngu multiverse vu tru nhom q sm2 furigana downstep', b:`
 <ul class="hb-list"><li><b>Multiverse</b>: bộ từ theo cặp ngôn ngữ. <b>Vũ trụ</b>: tag chủ đề trong [ngoặc vuông]. <b>Nhóm</b>: folder xếp gọn, không đổi dữ liệu.</li><li><b>Điểm nhớ / q</b>: mức thuộc 0–100 quy ra q. <b>SM-2</b>: thuật toán tự hẹn lịch ôn.</li><li><b>Furigana</b>: phiên âm nhỏ trên Kanji. <b>Downstep</b>: ký hiệu cao độ ⓿–❹ tiếng Nhật.</li></ul>`}
 ]}
@@ -13401,7 +13492,51 @@ HELP_DATA.push(
 
 
 
-
+<script>
+HELP_DATA.push(
+{id:'store', icon:'🗄️', title:'Bộ nhớ & dữ liệu của bạn', items:[
+{id:'store.map', title:'3 tầng kho — cái gì nằm ở đâu?', k:'ba tang kho idb indexeddb localstorage cloud guong du lieu nam o dau anh xa', b:`
+<p>Flashy không nhét mọi thứ vào một chỗ. Dữ liệu được chia <b>3 tầng</b>, mỗi tầng một việc:</p>
+<table style="width:100%; border-collapse:collapse; font-size:12px; margin:8px 0;">
+<tr style="border-bottom:1px solid var(--border); color:var(--accent);"><th style="text-align:left; padding:6px;">Kho</th><th style="text-align:left; padding:6px;">Trần</th><th style="text-align:left; padding:6px;">Chứa gì</th></tr>
+<tr style="border-bottom:1px dashed var(--border);"><td style="padding:6px;">🗄️ IndexedDB</td><td style="padding:6px;">Rất lớn, theo máy</td><td style="padding:6px;">Từ vựng (đã nén) + 1 backup tự động</td></tr>
+<tr style="border-bottom:1px dashed var(--border);"><td style="padding:6px;">🪞 localStorage</td><td style="padding:6px;">~5MB cố định</td><td style="padding:6px;">Gương khởi động + cài đặt, theme, báo thức</td></tr>
+<tr><td style="padding:6px;">☁️ Đám mây</td><td style="padding:6px;">~950KB/bản đẩy</td><td style="padding:6px;">Đồng bộ xuyên thiết bị + backup từ xa</td></tr>
+</table>
+<div class="hb-tip">💡 Khi mở app: gương localStorage vẽ thẻ <b>tức thì</b>, IndexedDB được đối chiếu ngầm — ai mới hơn người đó thắng. Bạn không phải chờ loading.</div>
+<p>Đọc tiếp: <button class="hb-link" onclick="helpGoTo('store.5mb')">→ Vì sao localStorage chỉ 5MB?</button> · <button class="hb-link" onclick="helpGoTo('store.meter')">→ Đồng hồ dung lượng</button></p>`},
+{id:'store.5mb', title:'Vì sao localStorage chỉ ~5MB?', k:'localstorage 5mb gioi han vi sao nho co dinh khong hien usage devtools', b:`
+<p>localStorage là API "cổ lỗ sĩ" từ 2009: mỗi lần ghi là <b>chặn đứng cả trang</b> cho tới khi xong. Nên trình duyệt khóa trần nó ở <b>~5MB cho cả website</b> (mọi cài đặt cộng lại), máy 1TB cũng vẫn 5MB — để không ai nhét cả tấn dữ liệu vào rồi làm app đơ.</p>
+<ul class="hb-list"><li>Nó <b>không hiện</b> trong biểu đồ Usage của DevTools — biểu đồ đó chỉ đo IndexedDB, Cache, Service Workers.</li><li>Vì vậy có thể thấy "còn trống cả trăm GB" mà localStorage vẫn đầy — hai thế giới khác nhau.</li><li>Ảnh nền theme (🎨) cũng ăn vào ngăn 5MB này — nặng thì gỡ bớt.</li></ul>
+<div class="hb-tip">💡 Flashy đã né bẫy: từ vựng nằm trong IndexedDB (kho lớn), localStorage chỉ làm gương có ngưỡng an toàn — đầy thì gương "nghỉ", app vẫn chạy bình thường, không báo lỗi oan.</div>`},
+{id:'store.quota', title:'Con số 300GB / 10GB ở DevTools là của ai?', k:'quota 300gb 10gb 305984 mb moi may khac nhau trinh duyet cap han muc', b:`
+<p>Đó là <b>hạn mức trình duyệt tự cấp</b> cho website, tính theo dung lượng trống của máy — nên mỗi máy một số: máy nhiều chỗ trống có thể ~300GB, máy ít chỗ hơn chỉ ~10GB. <b>App không chọn và không chỉnh được số này.</b></p>
+<p>Đừng nhầm với <b>ngân sách 120MB</b> — đó là "luật nhà" Flashy tự đặt để không ở lầy tới trần. <button class="hb-link" onclick="helpGoTo('store.budget')">→ Ngân sách hoạt động ra sao?</button></p>
+<div class="hb-warn">⚠️ Vòng tròn đỏ trong DevTools thể hiện <b>thành phần của phần đã dùng</b> (cache chiếm đa số nên đỏ rực), KHÔNG phải mức đầy so với hạn mức. Đỏ ≠ sắp nổ.</div>`},
+{id:'store.cache', title:'~24MB "Cache storage" là gì? Không phải từ vựng!', k:'cache storage 24mb pwa offline tai san khong phai tu vung co dinh', b:`
+<p>Đó là <b>tài sản của app</b> được tải về để chạy offline: trang HTML, icon, font, bộ furigana... Nhờ nó bạn mất mạng vẫn học được.</p>
+<ul class="hb-list"><li>Kích thước <b>cố định</b> theo phiên bản app — nhập thêm 10.000 từ cũng không phình thêm.</li><li>Từ vựng của bạn nằm ở lát <b>IndexedDB</b> trong biểu đồ, thường chỉ vài trăm KB vì đã nén.</li></ul>
+<div class="hb-tip">💡 Thấy "24MB used" mà hoảng là hiểu lầm phổ biến nhất: gần như toàn bộ số đó là cache cố định, không phải app đang "ăn" ổ cứng của bạn.</div>`},
+{id:'store.budget', title:'Ngân sách 120MB — app tự giác, không phình lặng lẽ', k:'ngan sach 120mb app budget gzip nen backup 10 phut tu don tiet kiem', b:`
+<p>Flashy tự đặt kỷ luật để không bao giờ âm thầm chiếm máy bạn:</p>
+<ul class="hb-list"><li><b>Nén gzip</b> trước khi cất: phần chữ (nghĩa, ví dụ, từ nguyên) thường nhỏ đi 5–10 lần. Ảnh vốn đã nén nên giữ nguyên.</li><li><b>1 backup / 10 phút</b> — không ghi backup mỗi lần lưu.</li><li><b>Gương localStorage có ngưỡng an toàn</b>: dữ liệu lớn quá thì gương tự nghỉ, nhường chỗ, không报错.</li><li><b>Tự canh ngân sách 120MB</b>: vượt là tự dọn backup tự động + hiện thông báo rõ ràng.</li></ul>
+<div class="hb-tip">💡 120MB là "luật tự giác", không phải trần cứng — vượt thì app dọn phần phụ và nhắc bạn, chứ không chặn việc học. Muốn đổi: sửa đúng 1 số ở dòng <b>const APP_BUDGET_MB = 120;</b> trong code.</div>`},
+{id:'store.lock', title:'Ổ khóa 🔒 trong đồng hồ nghĩa là gì?', k:'o khoa persist navigator storage persist cam ket khong tu don du lieu', b:`
+<p>App đã xin trình duyệt quyền <b>"persist"</b> — được duyệt thì hiện 🔒: trình duyệt <b>cam kết không tự dọn dữ liệu app</b> kể cả khi máy hết chỗ.</p>
+<p>Đổi lại, app phải tự giác canh ngân sách (mục trên) — đôi bên cùng có lợi, không ai bị úp sọt.</p>
+<div class="hb-warn">⚠️ Chưa có 🔒 (hiện ⚠️ thay thế)? Trình duyệt chưa cấp quyền — máy đầy nó có thể tự dọn. Nhớ ☁️ đẩy mây / 📤 xuất JSON định kỳ cho chắc.</div>`},
+{id:'store.meter', title:'Đọc đồng hồ 🗄️ trong 📤 Backup', k:'dong ho dung luong backup meter do lai don backup nut choi', b:`
+<p>Mở <b class="hb-btn">📤 Backup</b> → tab cục bộ, ngay đầu là đồng hồ:</p>
+<ul class="hb-list"><li><b>"App đang dùng X MB"</b> — tổng thật, gồm cả cache PWA ~24MB, không chỉ từ vựng.</li><li><b>"ngân sách app 120 MB"</b> — luật tự giác của Flashy.</li><li><b>"trần trình duyệt ~N GB"</b> — hạn mức trình duyệt cấp, mỗi máy mỗi khác.</li><li><b>"gương localStorage..."</b> — gương còn sống hay đang nghỉ vì dữ liệu lớn.</li></ul>
+<div class="hb-tip">💡 Nút <b>🧹 Dọn backup & đo lại</b> chỉ xóa <b>backup tự động</b> rồi đo lại — <b>KHÔNG đụng vào từ vựng</b>. Bấm thoải mái.</div>`},
+{id:'store.full', title:'Vậy khi nào mới thật sự đầy? Làm gì?', k:'khi nao day that su het cho xu ly giai phong xuat json cloud', b:`
+<p>Với kiến trúc hiện tại, chạm trần thật là <b>rất hiếm</b> (kho IndexedDB thường vài GB trở lên). Nếu xảy ra, app báo <b>đúng bệnh</b>, không đổ oan cho ảnh:</p>
+<ol class="hb-steps"><li>Mở 📤 Backup xem đồng hồ 🗄️ → bấm 🧹 dọn backup.</li><li><b>📤 Xuất file JSON</b> cất riêng — dữ liệu của bạn, bạn giữ bản gốc.</li><li>Gỡ bớt ảnh/GIF nặng của từ hoặc ảnh nền theme (🎨).</li><li>☁️ Đẩy mây — bản nặng sẽ tự lược ảnh cho vừa ~950KB.</li></ol>
+<div class="hb-cond">⚠️ Đừng bấm "Clear site data" trong DevTools để "giải phóng" — nó xóa SẠCH cả từ vựng lẫn gương. Muốn dọn, dùng nút 🧹 của app.</div>
+<p><button class="hb-link" onclick="helpGoTo('faq.storage')">→ Mục khắc phục sự cố</button> · <button class="hb-link" onclick="helpGoTo('backup.local')">→ Cách xuất backup</button></p>`}
+]}
+);
+</script>
 
 
     <!-- ===== ☁️ TÀI KHOẢN CLOUD (gộp vào Backup) ===== -->
@@ -18668,7 +18803,9 @@ let renamingThemeId=null;
 /* ===== HELP MODAL ===== */
 function openHelpModal(){
 if(typeof Sounds !== 'undefined') Sounds.modalOpen();
+helpRenderSuggest();
 renderHelpTree();
+const sc = $('help-scroll'); if (sc) sc.scrollTop = 0;
 $('help-modal').classList.add('active');
 }
 function closeHelpModal(){

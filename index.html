@@ -3827,29 +3827,29 @@ ondrop="event.preventDefault(); this.style.borderColor='var(--border)'; handleAi
 <h2 style="color:var(--accent); margin-top:0;">➕ Thêm Từ Vựng Mới</h2>
 <form id="add-form" onsubmit="saveNewWord(event)">
 
-<div class="form-group"><label>🃏 Từ vựng/Từ gốc (Word) *</label><input type="text" id="new-word" required style="width:100%;"></div>
+<div class="form-group"><div class="ai-label-row"><label>🃏 Từ vựng/Từ gốc (Word) *</label><button type="button" class="ai-field-undo" data-ai-prefix="new" data-ai-field="word" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="new" data-ai-field="word" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><input type="text" id="new-word" required style="width:100%;"></div>
 <div class="form-group">
-<label>📖 Định nghĩa & Tags *</label>
+<div class="ai-label-row"><label>📖 Định nghĩa & Tags *</label><button type="button" class="ai-field-undo" data-ai-prefix="new" data-ai-field="def" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="new" data-ai-field="def" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div>
 <div id="new-def-list" class="def-list-box"></div>
 <div id="new-def-err" style="display:none; margin-top:6px; padding:8px 12px; border-radius:8px; background:#ef4444; color:#fff; font-size:12px; font-weight:bold;">🚨 Chưa điền nghĩa nào!</div>
 <button type="button" onclick="addNewDefRow()" style="margin-top:8px; padding:8px 14px; font-size:13px; font-weight:bold; cursor:pointer; border:none; border-radius:8px; background:var(--accent); color:#0f172a;">➕ Thêm nghĩa</button>
 </div>
 <div class="row" style="align-items:flex-end;">
-<div class="form-group"><label>🗣️ IPA/Phiên âm</label><input type="text" id="new-ipa" style="width:100%;"></div>
+<div class="form-group"><div class="ai-label-row"><label>🗣️ IPA/Phiên âm</label><button type="button" class="ai-field-undo" data-ai-prefix="new" data-ai-field="ipa" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="new" data-ai-field="ipa" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><input type="text" id="new-ipa" style="width:100%;"></div>
 <div class="form-group" style="flex:0 0 150px;">
-<label style="font-size:10px; white-space:nowrap;"> 🔻Hạt nhân/Downstep</label>
+<div class="ai-label-row"><label style="font-size:10px; white-space:nowrap;"> 🔻Hạt nhân/Downstep</label><button type="button" class="ai-field-undo" data-ai-prefix="new" data-ai-field="downstep" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="new" data-ai-field="downstep" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div>
 <div style="position:relative;">
 <input type="text" id="new-downstep" placeholder="⓿–❹" style="width:100%; padding-right:30px;">
 <button type="button" class="tag-arrow" onclick="toggleDownstepList()" style="position:absolute; right:4px; top:50%; transform:translateY(-50%); background:transparent; color:var(--accent); border:none; cursor:pointer; padding:4px 6px; font-size:12px;">▾</button>
 <div id="new-downstep-dd" class="tag-dropdown" style="display:none; position:absolute; top:100%; left:0; right:0; background:var(--card-bg); border:1px solid var(--accent); border-radius:8px; max-height:160px; overflow-y:auto; z-index:60; margin-top:4px;"></div>
 </div>
 </div>
-<div class="form-group"><label>🔡Loại từ</label><input type="text" id="new-pos" style="width:100%;"></div>
+<div class="form-group"><div class="ai-label-row"><label>🔡Loại từ</label><button type="button" class="ai-field-undo" data-ai-prefix="new" data-ai-field="pos" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="new" data-ai-field="pos" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><input type="text" id="new-pos" style="width:100%;"></div>
 </div>
 
-<div class="form-group"><label>💡Ví dụ</label><input type="text" id="new-example" style="width:100%;"></div>
-<div class="form-group"><label>🔄Từ đồng nghĩa</label><input type="text" id="new-synonym" style="width:100%;"></div>
-<div class="form-group"><label>🌳 Etymology (Từ nguyên)</label><textarea id="new-etym" rows="2" placeholder="vd: Gốc Latin 'rectus' nghĩa là 'thẳng'..." style="width:100%;"></textarea></div>
+<div class="form-group"><div class="ai-label-row"><label>💡Ví dụ</label><button type="button" class="ai-field-undo" data-ai-prefix="new" data-ai-field="example" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="new" data-ai-field="example" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><input type="text" id="new-example" style="width:100%;"></div>
+<div class="form-group"><div class="ai-label-row"><label>🔄Từ đồng nghĩa</label><button type="button" class="ai-field-undo" data-ai-prefix="new" data-ai-field="synonym" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="new" data-ai-field="synonym" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><input type="text" id="new-synonym" style="width:100%;"></div>
+<div class="form-group"><div class="ai-label-row"><label>🌳 Etymology (Từ nguyên)</label><button type="button" class="ai-field-undo" data-ai-prefix="new" data-ai-field="etym" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="new" data-ai-field="etym" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><textarea id="new-etym" rows="2" placeholder="vd: Gốc Latin 'rectus' nghĩa là 'thẳng'..." style="width:100%;"></textarea></div>
 
 
 <!-- 🌌 Multiverse đích (đã chuyển xuống đây) -->
@@ -3935,7 +3935,7 @@ ondrop="event.preventDefault(); this.style.borderColor='var(--border)'; handleAi
 
 <!-- Từ vựng -->
 <div class="form-group" id="edit-word-group">
-<label id="edit-word-label">🃏 Từ vựng/Từ gốc (Word) *</label>
+<div class="ai-label-row"><label id="edit-word-label">🃏 Từ vựng/Từ gốc (Word) *</label><button type="button" class="ai-field-undo" data-ai-prefix="edit" data-ai-field="word" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="edit" data-ai-field="word" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div>
 <input type="text" id="edit-word" required style="width:100%;">
 
 </div>
@@ -3945,7 +3945,7 @@ ondrop="event.preventDefault(); this.style.borderColor='var(--border)'; handleAi
 
 <!-- Định nghĩa & Tags -->
 <div class="form-group">
-<label>📖 Định nghĩa & Tags *</label>
+<div class="ai-label-row"><label>📖 Định nghĩa & Tags *</label><button type="button" class="ai-field-undo" data-ai-prefix="edit" data-ai-field="def" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="edit" data-ai-field="def" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div>
 <div id="edit-def-list" class="def-list-box"></div>
 <div id="edit-def-err" style="display:none; margin-top:6px; padding:8px 12px; border-radius:8px; background:#ef4444; color:#fff; font-size:12px; font-weight:bold;">🚨 Chưa điền nghĩa nào!</div>
 <button type="button" onclick="addEditDefRow()" style="margin-top:8px; padding:8px 14px; font-size:13px; font-weight:bold; cursor:pointer; border:none; border-radius:8px; background:var(--accent); color:#0f172a;">➕ Thêm nghĩa</button>
@@ -3953,26 +3953,26 @@ ondrop="event.preventDefault(); this.style.borderColor='var(--border)'; handleAi
 
 <!-- IPA / Downstep / Loại từ -->
 <div class="row" style="align-items:flex-end;">
-<div class="form-group"><label>🗣️ IPA/Phiên âm</label><input type="text" id="edit-ipa" style="width:100%;"></div>
+<div class="form-group"><div class="ai-label-row"><label>🗣️ IPA/Phiên âm</label><button type="button" class="ai-field-undo" data-ai-prefix="edit" data-ai-field="ipa" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="edit" data-ai-field="ipa" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><input type="text" id="edit-ipa" style="width:100%;"></div>
 <div class="form-group" style="flex:0 0 150px;">
-<label style="font-size:10px; white-space:nowrap;"> 🔻Hạt nhân/Downstep</label>
+<div class="ai-label-row"><label style="font-size:10px; white-space:nowrap;"> 🔻Hạt nhân/Downstep</label><button type="button" class="ai-field-undo" data-ai-prefix="edit" data-ai-field="downstep" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="edit" data-ai-field="downstep" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div>
 <div style="position:relative;">
 <input type="text" id="edit-downstep" placeholder="⓿–❹" style="width:100%; padding-right:30px;">
 <button type="button" class="tag-arrow" onclick="toggleEditDownstepList()" style="position:absolute; right:4px; top:50%; transform:translateY(-50%); background:transparent; color:var(--accent); border:none; cursor:pointer; padding:4px 6px; font-size:12px;">▾</button>
 <div id="edit-downstep-dd" class="tag-dropdown" style="display:none; position:absolute; top:100%; left:0; right:0; background:var(--card-bg); border:1px solid var(--accent); border-radius:8px; max-height:160px; overflow-y:auto; z-index:60; margin-top:4px;"></div>
 </div>
 </div>
-<div class="form-group"><label>🔡Loại từ</label><input type="text" id="edit-pos" style="width:100%;"></div>
+<div class="form-group"><div class="ai-label-row"><label>🔡Loại từ</label><button type="button" class="ai-field-undo" data-ai-prefix="edit" data-ai-field="pos" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="edit" data-ai-field="pos" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><input type="text" id="edit-pos" style="width:100%;"></div>
 </div>
 
 <!-- Ví dụ -->
-<div class="form-group"><label>💡Ví dụ</label><input type="text" id="edit-example" style="width:100%;"></div>
+<div class="form-group"><div class="ai-label-row"><label>💡Ví dụ</label><button type="button" class="ai-field-undo" data-ai-prefix="edit" data-ai-field="example" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="edit" data-ai-field="example" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><input type="text" id="edit-example" style="width:100%;"></div>
 
 <!-- Từ đồng nghĩa -->
-<div class="form-group"><label>🔄Từ đồng nghĩa</label><input type="text" id="edit-synonym" style="width:100%;"></div>
+<div class="form-group"><div class="ai-label-row"><label>🔄Từ đồng nghĩa</label><button type="button" class="ai-field-undo" data-ai-prefix="edit" data-ai-field="synonym" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="edit" data-ai-field="synonym" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><input type="text" id="edit-synonym" style="width:100%;"></div>
 
 <!-- Etymology -->
-<div class="form-group"><label>🌳 Etymology (Từ nguyên)</label><textarea id="edit-etym" rows="2" placeholder="vd: Gốc Latin 'rectus' nghĩa là 'thẳng'..." style="width:100%;"></textarea></div>
+<div class="form-group"><div class="ai-label-row"><label>🌳 Etymology (Từ nguyên)</label><button type="button" class="ai-field-undo" data-ai-prefix="edit" data-ai-field="etym" onclick="aiFieldUndo(this)" title="Hoàn tác nội dung cũ" style="display:none;">↩️</button><button type="button" class="ai-field-btn" data-ai-prefix="edit" data-ai-field="etym" onclick="aiFillField(this)" title="Nhờ AI điền ô này">✨AI</button></div><textarea id="edit-etym" rows="2" placeholder="vd: Gốc Latin 'rectus' nghĩa là 'thẳng'..." style="width:100%;"></textarea></div>
 
 
 <!-- Multiverse đích -->
@@ -24574,6 +24574,23 @@ function toggleScoreRangeFilter(prefix, show){
 
 
 <style>
+
+
+/* ===== ✨ NÚT AI TỪNG Ô (Thêm từ / Sửa từ) ===== */
+.ai-label-row{ display:flex; align-items:flex-end; gap:6px; }
+.ai-label-row > label{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.ai-field-btn, .ai-field-undo{ flex-shrink:0; height:20px; margin-bottom:5px; padding:0 8px; font-size:10.5px; font-weight:700; line-height:1; border-radius:999px; display:inline-flex; align-items:center; gap:3px; transition:all .2s; }
+.ai-field-btn{ border:1px solid var(--border); background:var(--card-bg); color:#64748b; opacity:.45; cursor:not-allowed; }
+.ai-field-btn.ai-ready{ opacity:1; cursor:pointer; color:#fff; border:1px solid transparent; background:linear-gradient(135deg,var(--ai-1),var(--ai-2)); box-shadow:0 0 8px color-mix(in srgb, var(--ai-2) 40%, transparent); }
+.ai-field-btn.ai-ready:hover{ filter:brightness(1.15); transform:translateY(-1px); }
+.ai-field-btn.ai-busy{ opacity:.85; cursor:wait; }
+.ai-field-btn .ai-spinner{ width:9px; height:9px; border-width:1.5px; border-color:#fff; border-top-color:transparent; margin-right:2px; }
+.ai-field-undo{ border:1px solid var(--warning); background:transparent; color:var(--warning); cursor:pointer; }
+.ai-field-undo:hover{ background:color-mix(in srgb, var(--warning) 15%, transparent); }
+
+
+
+
 .dup-note{ display:none; margin:0 0 10px; padding:8px 12px; border-radius:8px; font-size:12px; line-height:1.5; border:1px dashed var(--border); }
 .dup-note.ok{ display:block; color:#10b981; border-color:#10b981; background:rgba(16,185,129,.08); }
 .dup-note.warn{ display:block; color:#f59e0b; border-color:#f59e0b; background:rgba(245,158,11,.08); }
@@ -24723,7 +24740,240 @@ new MutationObserver(function(){ checkDupNote(); }).observe($('import-body'), { 
 
 </script>
 
+<script>
+/* ===== ✨ AI TỪNG Ô NHẬP (Thêm từ / Sửa từ) — module mới, không patch hàm cũ ===== */
+const AI_FIELD_LABELS = { word:'Từ gốc', def:'Định nghĩa & Tags', ipa:'IPA/Phiên âm', downstep:'Hạt nhân/Downstep', pos:'Loại từ', example:'Ví dụ', synonym:'Từ đồng nghĩa', etym:'Etymology' };
+const AI_FIELD_INPUT  = { word:'word', ipa:'ipa', downstep:'downstep', pos:'pos', example:'example', synonym:'synonym', etym:'etym' };
+const aiFieldBusy = {};
+const aiFieldUndoStore = {};
+let _aiEditWordKey = null;
 
+/* Ngữ cảnh: Từ gốc + Định nghĩa hiện tại của modal */
+function aiFieldContext(prefix){
+  let word = '';
+  if(prefix === 'new') word = cleanInvisible($('new-word').value);
+  else if(typeof editMulti !== 'undefined' && editMulti) word = (editChosen != null && vocab[editChosen]) ? cleanInvisible(vocab[editChosen].word) : '';
+  else word = cleanInvisible($('edit-word').value);
+  const def = (prefix === 'new') ? buildNewDef() : buildEditDef();
+  return { word: word, def: def };
+}
+
+/* Bật/tắt nút theo điều kiện: có Từ gốc HOẶC Định nghĩa */
+function updateAiFieldButtons(prefix){
+  if(prefix === 'edit'){
+    const curKey = (typeof editMulti !== 'undefined' && editMulti) ? (editChosen != null ? 'w' + editChosen : 'none') : 'single';
+    if(curKey !== _aiEditWordKey){
+      _aiEditWordKey = curKey;
+      Object.keys(aiFieldUndoStore).forEach(function(k){ if(k.indexOf('edit:') === 0) delete aiFieldUndoStore[k]; });
+      document.querySelectorAll('.ai-field-undo[data-ai-prefix="edit"]').forEach(function(b){ b.style.display = 'none'; });
+    }
+  }
+  const ctx = aiFieldContext(prefix);
+  const ready = !!(ctx.word || ctx.def);
+  const hideWord = (prefix === 'edit' && typeof editMulti !== 'undefined' && editMulti);
+  document.querySelectorAll('.ai-field-btn[data-ai-prefix="' + prefix + '"]').forEach(function(btn){
+    const isWord = btn.dataset.aiField === 'word';
+    btn.style.display = (isWord && hideWord) ? 'none' : '';
+    btn.disabled = !ready || btn.dataset.busy === '1';
+    btn.classList.toggle('ai-ready', ready);
+    btn.title = ready ? ('Nhờ AI điền ô ' + (AI_FIELD_LABELS[btn.dataset.aiField] || '')) : 'Nhập Từ gốc hoặc Định nghĩa trước để AI có ngữ cảnh nha';
+  });
+}
+
+/* Ngôn ngữ lấy theo Multiverse đích của modal, fallback về Multiverse đang học */
+function aiFieldLangInfo(prefix, ctx){
+  const mInput = $(prefix === 'new' ? 'new-multi' : 'edit-multi');
+  const mId = (mInput && mInput.dataset.id) || '';
+  let m = getMultiverses().find(function(x){ return x.id === mId; });
+  if(!m) m = getMultiverses().find(function(x){ return x.id === getCurrentMulti(); });
+  let front = (m && m.front) || 'auto';
+  const back = (m && m.back) || localStorage.getItem('Flashy_ai_lang_back') || 'vi';
+  if(front === 'auto') front = detectLang(ctx.word || ctx.def).split('-')[0];
+  return { front: front, back: back, frontName: langName(front), backName: langName(back), isJA: front === 'ja' };
+}
+
+/* Các ô đã điền khác → gửi kèm cho AI khỏi "chém" lệch ngữ cảnh */
+function aiFieldRefLines(prefix, field){
+  const out = [];
+  Object.keys(AI_FIELD_INPUT).forEach(function(f){
+    if(f === field || f === 'word') return;
+    const el = $(prefix + '-' + AI_FIELD_INPUT[f]);
+    const v = el ? cleanInvisible(el.value) : '';
+    if(v) out.push('- ' + AI_FIELD_LABELS[f] + ' hiện tại: ' + v.replace(/\n/g, ' | '));
+  });
+  return out.join('\n');
+}
+
+function buildAiFieldPrompt(prefix, field, ctx){
+  const L = aiFieldLangInfo(prefix, ctx);
+  const tagKho = (function(){ const t = collectTagsForAi().slice(0, 60); return t.length ? '\nKHO TAG tham khảo (chỉ dùng lại khi đúng lĩnh vực): ' + t.join('; ') : ''; })();
+  const specs = {
+    word: { schema: '{"word":"..."}', rules: ctx.def
+      ? 'Dựa vào ĐỊNH NGHĨA để tìm TỪ GỐC phổ biến nhất trong ngôn ngữ từ gốc. Nếu đã có từ gốc thì kiểm tra/chuẩn hóa về lemma nguyên mẫu, sửa chính tả, giữ đúng ngôn ngữ.'
+      : 'Chuẩn hóa từ/cụm từ đã cho về lemma nguyên mẫu đúng chính tả, giữ đúng ngôn ngữ từ gốc.' },
+    def: { schema: '{"senses":[{"text":"...","tags":["..."]}]}', rules: 'Mỗi nghĩa là MỘT từ/cụm từ tương đương ngắn (1-4 từ) trong ngôn ngữ định nghĩa, kiểu từ điển bỏ túi song ngữ, KHÔNG viết câu giải thích. Chỉ tách nghĩa khi từ loại hoặc ý nghĩa thật sự khác nhau. Nếu người học đã có nghĩa: GIỮ các nghĩa đó (có thể trau chuốt câu chữ), chỉ thêm nghĩa phổ thông còn thiếu nếu chắc chắn, rồi trả về TOÀN BỘ danh sách nghĩa. tags: tên lĩnh vực ngắn gọn cùng ngôn ngữ định nghĩa, đặt trong mảng tags (KHÔNG viết [tag] trong text); không thuộc lĩnh vực nào thì tags=[]; ưu tiên dùng lại tên tag trong KHO TAG nếu đúng nghĩa, cấm ép tag vô nghĩa. Thành ngữ/tục ngữ: nếu ngôn ngữ định nghĩa có câu tương đương THẬT SỰ tồn tại, đặt làm nghĩa ĐẦU, bắt đầu bằng ≈.' + tagKho },
+    ipa: { schema: '{"ipa":["..."]}', rules: L.isJA
+      ? 'Tiếng Nhật: mỗi cách đọc là 1 giá trị dạng Furigana + Hán・Việt (ngăn bằng ・), vd "べんきょう MIỄN・CƯỠNG". Từ thuần Kana/Katakana thì chỉ ghi Furigana. KHÔNG nhét pitch accent vào đây.'
+      : 'Phiên âm IPA chuẩn trong dấu /.../; nhiều biến thể (Anh-Mỹ...) thì mỗi biến thể 1 giá trị.' },
+    downstep: { schema: '{"downstep":"⓿"}', rules: 'CHỈ điền cho tiếng Nhật: pitch accent chuẩn NHK, đúng 1 ký tự trong ⓿❶❷❸❹. Thành ngữ/tục ngữ/cụm dài hoặc không chắc chắn → "". Ngôn ngữ không phải tiếng Nhật → "".' },
+    pos: { schema: '{"pos":["..."]}', rules: 'Loại từ viết bằng ngôn ngữ định nghĩa (vd: danh từ, động từ...). Nhiều loại từ thì mỗi loại 1 giá trị.' },
+    example: { schema: '{"example":["..."]}', rules: '1-2 câu ví dụ ngắn, tự nhiên bằng ngôn ngữ từ gốc, có chứa từ gốc. LUẬT GẠCH CHÂN: thay mọi chỗ xuất hiện từ gốc trong câu bằng ___. ' + (L.isJA ? 'Mỗi câu tiếng Nhật kèm bản dịch trong ngoặc tròn (...) ngay sau câu; trong bản dịch cũng thay nghĩa của từ gốc bằng ___.' : '') },
+    synonym: { schema: '{"synonym":["..."]}', rules: '2-4 từ đồng nghĩa trong ngôn ngữ từ gốc, cùng từ loại, không lặp lại chính từ gốc.' },
+    etym: { schema: '{"etymology":["giá trị 1","⟶ TừGốc \'nghĩa tổng thể\'"]}', rules: 'LUÔN đúng 2 giá trị bằng ngôn ngữ định nghĩa. Giá trị 1: bóc tách thành tố \'nghĩa gốc\' + thành tố \'nghĩa gốc\' (nguồn cổ trong ngoặc tròn nếu truy được); từ đơn thành tố thì ghi từ + nguồn + nghĩa gốc. Giá trị 2: bắt đầu bằng "⟶ " rồi tới từ gốc và nghĩa tổng thể gợi mở, KHÔNG lặp nguyên văn định nghĩa. ' + (L.isJA ? 'Tiếng Nhật: viết thuần Việt, CẤM dùng âm Hán Việt; từ mượn Katakana ghi ngôn ngữ nguồn + từ gốc; không tách được (yojijukugo/ateji) thì trả ["",""].' : 'Không truy được nguồn thì trả ["",""].') + ' Không bịa.' }
+  };
+  const sp = specs[field];
+  const refs = aiFieldRefLines(prefix, field);
+  return 'Bạn là trợ lý từ điển song ngữ trong app học từ vựng Flashy.\n'
+    + 'NHIỆM VỤ: điền DUY NHẤT trường "' + field + '" (' + AI_FIELD_LABELS[field] + ') cho mục từ dưới đây.\n'
+    + '🌐 Ngôn ngữ TỪ GỐC: ' + L.frontName + '\n🌐 Ngôn ngữ ĐỊNH NGHĨA: ' + L.backName + '\n'
+    + '📥 DỮ LIỆU ĐÃ CÓ:\n'
+    + '- Từ gốc: ' + (ctx.word || '(chưa có)') + '\n'
+    + (ctx.def ? '- Định nghĩa (mỗi nghĩa 1 dòng, [tag] cuối dòng):\n' + ctx.def + '\n' : '- Định nghĩa: (chưa có)\n')
+    + (refs ? refs + '\n' : '')
+    + '📏 QUY TẮC: KHÔNG bịa; không biết/không áp dụng → giá trị rỗng theo schema. KHÔNG đánh số ①② hay 1. 2. KHÔNG markdown, KHÔNG giải thích. Không dùng nháy kép (") bên trong giá trị — cần trích dẫn thì dùng nháy đơn. CHỈ trả về JSON thuần đúng schema:\n'
+    + sp.schema + '\n📌 RIÊNG TRƯỜNG NÀY:\n' + sp.rules;
+}
+
+/* Đổ nhiều nghĩa + nhiều tag vào def-list (dùng chung cho điền AI và hoàn tác) */
+function aiFillDefList(prefix, senses){
+  const listId = prefix === 'new' ? 'new-def-list' : 'edit-def-list';
+  const addRow = prefix === 'new' ? addNewDefRow : addEditDefRow;
+  $(listId).innerHTML = '';
+  senses.forEach(function(s){
+    if(!s.text) return;
+    addRow(s.text, (s.tags && s.tags[0]) || '');
+    if(s.tags && s.tags.length > 1){
+      const box = $(listId).lastElementChild.querySelector('.tags-box');
+      for(let t = 1; t < s.tags.length; t++) box.appendChild(makeTagInputRow(s.tags[t], true));
+    }
+  });
+  if(!$(listId).children.length) addRow('', '');
+}
+
+function aiFieldSnapshot(prefix, field){
+  if(field === 'def'){
+    const listId = prefix === 'new' ? 'new-def-list' : 'edit-def-list';
+    const defSel = prefix === 'new' ? '.new-def-input' : '.edit-def-input';
+    return Array.from($(listId).children).map(function(r){
+      const dEl = r.querySelector(defSel);
+      return { text: dEl ? dEl.value : '', tags: Array.from(r.querySelectorAll('.new-tag-input')).map(function(i){ return i.value; }).filter(Boolean) };
+    });
+  }
+  const el = $(prefix + '-' + AI_FIELD_INPUT[field]);
+  return el ? el.value : '';
+}
+
+function aiArr(v){
+  if(Array.isArray(v)) return v.map(function(x){ return cleanInvisible(String(x == null ? '' : x)); }).filter(Boolean);
+  const s = cleanInvisible(String(v == null ? '' : v));
+  return s ? s.split('\n').map(cleanInvisible).filter(Boolean) : [];
+}
+
+/* Ghi kết quả AI vào đúng ô. Trả false nếu AI không có dữ liệu dùng được */
+function aiApplyFieldResult(prefix, field, j){
+  const setVal = function(id, v){ const el = $(id); if(el){ el.value = v; el.dispatchEvent(new Event('input', { bubbles:true })); } };
+  if(field === 'word'){
+    const w = cleanInvisible(j.word || ''); if(!w) return false;
+    setVal(prefix + '-word', w); return true;
+  }
+  if(field === 'def'){
+    const seen = new Set();
+    const senses = (Array.isArray(j.senses) ? j.senses : []).map(function(s){
+      let text = cleanInvisible((s && s.text) || '');
+      let tags = Array.isArray(s && s.tags) ? s.tags.map(cleanInvisible).filter(Boolean) : [];
+      const extra = getAllTags(text);
+      if(extra.length){ tags = [...new Set(tags.concat(extra))]; text = cleanInvisible(text.replace(/\s*\[[^\]]*\]/g, '')); }
+      return { text: text, tags: tags };
+    }).filter(function(s){ const k = s.text.toLowerCase(); if(!s.text || seen.has(k)) return false; seen.add(k); return true; });
+    if(!senses.length) return false;
+    aiFillDefList(prefix, senses); return true;
+  }
+  if(field === 'downstep'){
+    const d = chuanHoaDownstep(j.downstep || ''); if(!d) return false;
+    setVal(prefix + '-downstep', d); return true;
+  }
+  if(field === 'etym'){
+    const arr = aiArr(j.etymology); if(!arr.length) return false;
+    setVal(prefix + '-etym', arr.join('\n')); return true;
+  }
+  const arr = aiArr(j[field]); if(!arr.length) return false;
+  setVal(prefix + '-' + AI_FIELD_INPUT[field], toMultiStr(arr.join('\n')));
+  return true;
+}
+
+async function aiFillField(btn){
+  const prefix = btn.dataset.aiPrefix, field = btn.dataset.aiField;
+  const key = prefix + ':' + field;
+  if(aiFieldBusy[key]) return;
+  const ctx = aiFieldContext(prefix);
+  if(!ctx.word && !ctx.def){ showPopupNear(btn, '🚨 Nhập Từ gốc hoặc Định nghĩa trước nha sếp!', true); return; }
+  if(!localStorage.getItem('Flashy_ai_key')){ showPopupNear(btn, '🚨 Chưa có Gemini API Key! Dán ở 🪪 Hồ sơ hoặc ✨ Hỏi AI nha.', true); return; }
+  const snap = aiFieldSnapshot(prefix, field);
+  const startChosen = (prefix === 'edit' && typeof editMulti !== 'undefined' && editMulti) ? editChosen : null;
+  aiFieldBusy[key] = true;
+  btn.dataset.busy = '1'; btn.disabled = true; btn.classList.add('ai-busy');
+  btn.innerHTML = '<span class="ai-spinner"></span>AI';
+  if(typeof Sounds !== 'undefined') Sounds.magic();
+  try{
+    const raw = await geminiText(buildAiFieldPrompt(prefix, field, ctx));
+    const modalId = prefix === 'new' ? 'add-modal' : 'edit-modal';
+    if(!$(modalId).classList.contains('active')) return;
+    if(prefix === 'edit' && typeof editMulti !== 'undefined' && editMulti && editChosen !== startChosen){
+      showPopupNear(btn, '⚠️ Từ đang chọn đã đổi — bấm lại ✨AI cho từ mới nha!', true); return;
+    }
+    const j = parseJsonLoose(raw);
+    if(!j) throw new Error('AI không trả về JSON hợp lệ, thử lại nha!');
+    const ok = aiApplyFieldResult(prefix, field, j);
+    if(!ok){
+      showPopupNear(btn, '🤷 AI chưa có dữ liệu cho ô này (có thể không áp dụng cho ngôn ngữ này).', true);
+    } else {
+      aiFieldUndoStore[key] = snap;
+      const undoBtn = document.querySelector('.ai-field-undo[data-ai-prefix="' + prefix + '"][data-ai-field="' + field + '"]');
+      if(undoBtn) undoBtn.style.display = '';
+      showPopupNear(btn, '✨ Đã điền ' + AI_FIELD_LABELS[field] + '!', false);
+      if(typeof Sounds !== 'undefined') Sounds.aiDone();
+      if(typeof checkDupNote === 'function') checkDupNote();
+      if(prefix === 'edit' && typeof editMulti !== 'undefined' && editMulti && typeof stageCurrentEdit === 'function') stageCurrentEdit();
+    }
+  }catch(e){
+    showPopupNear(btn, '❌ Lỗi: ' + (e.message || e), true);
+    if(typeof Sounds !== 'undefined') Sounds.error();
+  }finally{
+    aiFieldBusy[key] = false;
+    btn.dataset.busy = ''; btn.classList.remove('ai-busy'); btn.innerHTML = '✨AI';
+    updateAiFieldButtons(prefix);
+  }
+}
+
+function aiFieldUndo(btn){
+  const prefix = btn.dataset.aiPrefix, field = btn.dataset.aiField, key = prefix + ':' + field;
+  const snap = aiFieldUndoStore[key];
+  if(snap === undefined){ btn.style.display = 'none'; return; }
+  if(field === 'def'){ aiFillDefList(prefix, snap); }
+  else { const el = $(prefix + '-' + AI_FIELD_INPUT[field]); if(el) el.value = snap; }
+  delete aiFieldUndoStore[key];
+  btn.style.display = 'none';
+  if(typeof Sounds !== 'undefined') Sounds.pop();
+  if(typeof checkDupNote === 'function') checkDupNote();
+  if(prefix === 'edit' && typeof editMulti !== 'undefined' && editMulti && typeof stageCurrentEdit === 'function') stageCurrentEdit();
+  updateAiFieldButtons(prefix);
+  const aiBtn = document.querySelector('.ai-field-btn[data-ai-prefix="' + prefix + '"][data-ai-field="' + field + '"]');
+  showPopupNear(aiBtn || btn, '↩️ Đã hoàn tác nội dung cũ!', false);
+}
+
+/* Tự cập nhật trạng thái nút: gõ chữ / thêm-xóa dòng nghĩa / đổi từ đang sửa */
+document.addEventListener('input', function(e){
+  if(!e.target.closest) return;
+  if(e.target.closest('#add-modal')) updateAiFieldButtons('new');
+  else if(e.target.closest('#edit-modal')) updateAiFieldButtons('edit');
+});
+['new-def-list', 'edit-def-list'].forEach(function(id){
+  const el = $(id);
+  if(el) new MutationObserver(function(){ updateAiFieldButtons(id === 'new-def-list' ? 'new' : 'edit'); }).observe(el, { childList:true });
+});
+updateAiFieldButtons('new');
+updateAiFieldButtons('edit');
+</script>
 
 </body>
 </html>

@@ -4249,7 +4249,11 @@ ondrop="event.preventDefault(); this.style.borderColor='var(--border)'; handleAi
 
 
 
-// ===== 🗄️ INDEXEDDB — KHO CHÍNH, KHÔNG TRẦN 5MB =====
+// ===== 🗄️ KHO 3 TẦNG: IDB nén làm kho chính · localStorage làm gương khởi động · ☁️ đồng bộ =====
+const MIRROR_MAX = 1200000;        // gương chỉ nhận data ≤ ~1.2 triệu ký tự (~2.4MB)
+const BACKUP_GAP = 10 * 60 * 1000; // 1 backup / 10 phút, không ghi mỗi lần lưu
+const APP_BUDGET_MB = 120;         // ngân sách app tự đặt, vượt là tự dọn + nhắc
+
 let _idbP = null;
 function idbOpen(){
 if (_idbP) return _idbP;
@@ -4275,26 +4279,69 @@ r.onsuccess = () => res();
 r.onerror = () => rej(r.error);
 }));
 }
-// 🛡️ HÀM LƯU TỪ VỰNG — IDB làm kho, localStorage làm gương
+function idbDel(k){
+return idbOpen().then(db => new Promise((res, rej) => {
+const r = db.transaction('kv','readwrite').objectStore('kv').delete(k);
+r.onsuccess = () => res();
+r.onerror = () => rej(r.error);
+}));
+}
+// 🗜️ Nén gzip trước khi cất (phần chữ nén ~5-10 lần; ảnh vốn đã nén nên giữ nguyên)
+async function packStore(json){
+if (typeof CompressionStream === 'undefined') return { gz:false, data:json };
+const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
+const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+let bin = '';
+for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+return { gz:true, data:btoa(bin) };
+}
+async function unpackStore(rec){
+if (rec == null) return null;
+if (typeof rec === 'string') return JSON.parse(rec); // bản IDB cũ chưa nén → đọc兼容
+if (!rec.gz) return JSON.parse(rec.data);
+const bin = atob(rec.data);
+const bytes = new Uint8Array(bin.length);
+for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+return JSON.parse(await new Response(stream).text());
+}
+// 🛡️ HÀM LƯU TỪ VỰNG — ghi nối tiếp thành hàng đợi, không ghi chồng lên nhau
+let _saveQueue = Promise.resolve();
 function saveVocab() {
-const data = JSON.stringify(vocab);
-idbSet('Flashy_data', data).catch(e => {
+const json = JSON.stringify(vocab);
+const now = Date.now();
+_saveQueue = _saveQueue.then(async () => {
+const rec = await packStore(json);
+await idbSet('Flashy_data', rec);
+try { localStorage.setItem('Flashy_idb_savedAt', String(now)); } catch (e) {}
+try { localStorage.setItem('Flashy_local_savedAt', String(now)); } catch (e) {}
+try {
+if (json.length <= MIRROR_MAX) {
+localStorage.setItem('Flashy_data', json);
+localStorage.removeItem('Flashy_mirror_full');
+} else {
+localStorage.removeItem('Flashy_data');
+localStorage.setItem('Flashy_mirror_full', '1');
+}
+} catch (e) { /* gương tràn thì cho nghỉ, kho chính vẫn đủ */ }
+try {
+const lastBk = parseInt(localStorage.getItem('Flashy_backup_at') || '0', 10);
+if (now - lastBk >= BACKUP_GAP) {
+await idbSet('Flashy_backup_1', rec);
+localStorage.setItem('Flashy_backup_at', String(now));
+}
+localStorage.removeItem('Flashy_backup_1');
+localStorage.removeItem('Flashy_backup_2');
+localStorage.removeItem('Flashy_backup_3');
+} catch (e) { _logSilent(e, 'saveVocab-backup'); }
+storageGuard(false);
+}).catch(e => {
 _logSilent(e, 'saveVocab-idb');
 if (!window._idbWarned) {
 window._idbWarned = true;
 showCenterPopup('🚨 Không ghi được IndexedDB! Bấm 📤 Backup xuất JSON ngay kẻo mất dữ liệu nha!', 6000);
 }
 });
-try { localStorage.setItem('Flashy_data', data); } catch (e) { /* gương tràn thì chịu, kho chính vẫn đủ */ }
-try { localStorage.setItem('Flashy_local_savedAt', String(Date.now())); } catch (e) {}
-idbGet('Flashy_backup_1').then(old => {
-if (old !== data) return idbSet('Flashy_backup_1', data);
-}).catch(e => _logSilent(e, 'saveVocab-backup'));
-try {
-localStorage.removeItem('Flashy_backup_1');
-localStorage.removeItem('Flashy_backup_2');
-localStorage.removeItem('Flashy_backup_3');
-} catch (e) {}
 if (typeof scheduleBackendSync === 'function') {
 try { scheduleBackendSync(); } catch (e) { _logSilent(e, 'saveVocab-sync-backend'); }
 }
@@ -4302,6 +4349,63 @@ if (typeof scheduleCloudSync === 'function') {
 try { scheduleCloudSync(); } catch (e) { _logSilent(e, 'saveVocab-sync-cloud'); }
 }
 }
+// 🧮 Canh ngân sách: vượt là hy sinh backup trước, rồi mới nhắc người dùng
+let _guardAt = 0;
+async function storageGuard(force){
+const now = Date.now();
+if (!force && now - _guardAt < 30000) return;
+_guardAt = now;
+if (!navigator.storage || !navigator.storage.estimate) return;
+try {
+const est = await navigator.storage.estimate();
+const usedMB = (est.usage || 0) / 1048576;
+const quotaMB = (est.quota || 0) / 1048576;
+const limit = Math.min(APP_BUDGET_MB, quotaMB * 0.5);
+if (usedMB > limit) {
+await idbDel('Flashy_backup_1');
+if (!window._budgetWarned) {
+window._budgetWarned = true;
+showCenterPopup('🧹 App đang dùng ' + usedMB.toFixed(0) + 'MB — mình đã dọn backup tự động. Nếu vẫn tăng, gỡ bớt ảnh/GIF nặng hoặc 📤 xuất JSON rồi dọn nha!', 7000);
+}
+}
+} catch (e) { _logSilent(e, 'storageGuard'); }
+}
+// 📊 Đồng hồ dung lượng hiện trong 📤 Backup → tab cục bộ
+async function renderStorageMeter(){
+const host = document.getElementById('bk-local');
+if (!host) return;
+let box = document.getElementById('storage-meter');
+if (!box) {
+box = document.createElement('div');
+box.id = 'storage-meter';
+box.style.cssText = 'margin:0 0 12px; padding:10px 12px; border:1px dashed var(--border); border-radius:10px; font-size:12px; color:#94a3b8; line-height:1.7;';
+host.insertBefore(box, host.firstChild);
+}
+box.innerHTML = '⏳ Đang đo dung lượng...';
+try {
+const est = await navigator.storage.estimate();
+const usedMB = (est.usage || 0) / 1048576;
+const quotaGB = (est.quota || 0) / 1073741824;
+const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+const raw = localStorage.getItem('Flashy_data');
+const mirrorTxt = raw ? ('gương localStorage ' + (raw.length / 1048576).toFixed(2) + 'MB') : 'gương localStorage đang nghỉ (data vượt ngưỡng an toàn)';
+box.innerHTML = '🗄️ App đang dùng <b style="color:var(--accent);">' + usedMB.toFixed(1) + ' MB</b> / hạn mức trình duyệt ~' + quotaGB.toFixed(0) + ' GB · ' + mirrorTxt + '<br>'
++ (persisted ? '🔒 Trình duyệt cam kết không tự dọn dữ liệu app.' : '⚠️ Máy hết chỗ thì trình duyệt có thể tự dọn — nhớ ☁️ đẩy mây / 📤 xuất JSON định kỳ nha.')
++ '<br><button type="button" class="btn-primary" style="margin-top:6px; padding:6px 12px; font-size:12px;" onclick="cleanupStorage(this)">🧹 Dọn backup & đo lại</button>';
+} catch (e) {
+box.innerHTML = '🗄️ Trình duyệt không cho đo dung lượng, nhưng lưu vẫn bình thường nha.';
+}
+}
+async function cleanupStorage(btn){
+try { await idbDel('Flashy_backup_1'); localStorage.removeItem('Flashy_backup_at'); } catch (e) {}
+if (typeof Sounds !== 'undefined') Sounds.trash();
+await renderStorageMeter();
+if (btn) showPopupNear(btn, '🧹 Đã dọn backup tự động!', false);
+}
+window.addEventListener('load', function(){
+const orig = window.openBackupModal;
+if (typeof orig === 'function') window.openBackupModal = function(){ orig(); renderStorageMeter(); };
+});
 
 // 🆕 Tracking từ đã kiểm tra (thay thế IIFE __lvFinalTrackingPatch)
 function markTestedWords(words, skill){
@@ -4334,21 +4438,37 @@ function migrateLegacyKeys(){ Object.entries(LEGACY_KEYS).forEach(([o,n])=>{ con
 migrateLegacyKeys();
 
 let vocab = [];
-function loadVocab(){
-return idbGet('Flashy_data').then(raw => {
-if (raw != null) {
-vocab = JSON.parse(raw);
-} else {
-const legacy = localStorage.getItem('Flashy_data');
-vocab = legacy ? JSON.parse(legacy) : [];
-if (legacy) idbSet('Flashy_data', legacy).catch(e => _logSilent(e, 'migrate-idb'));
+function readMirror(){
+try {
+const raw = localStorage.getItem('Flashy_data');
+if (raw) { const a = JSON.parse(raw); if (Array.isArray(a)) return a; }
+} catch (e) { _logSilent(e, 'readMirror'); }
+return null;
 }
-if (!Array.isArray(vocab)) vocab = [];
-}).catch(e => {
-_logSilent(e, 'loadVocab-idb');
-try { vocab = JSON.parse(localStorage.getItem('Flashy_data') || '[]'); } catch (e2) { vocab = []; }
-if (!Array.isArray(vocab)) vocab = [];
-});
+// 🚀 Khởi động: gương vẽ tức thì, IDB đối chiếu ngầm — ai mới hơn người đó thắng
+function bootStorage(){
+const mirror = readMirror();
+let booted = false;
+if (mirror) { vocab = mirror; migrateVocabFormat(); init(); booted = true; }
+return (async () => {
+try {
+const fromIdb = await unpackStore(await idbGet('Flashy_data'));
+const idbAt = parseInt(localStorage.getItem('Flashy_idb_savedAt') || '0', 10);
+const mirAt = parseInt(localStorage.getItem('Flashy_local_savedAt') || '0', 10);
+if (Array.isArray(fromIdb) && (!mirror || idbAt > mirAt)) {
+vocab = fromIdb;
+if (booted) { migrateVocabFormat(); init(); }
+} else if (mirror && (!Array.isArray(fromIdb) || idbAt < mirAt)) {
+await idbSet('Flashy_data', await packStore(JSON.stringify(mirror)));
+try { localStorage.setItem('Flashy_idb_savedAt', String(mirAt || Date.now())); } catch (e) {}
+}
+} catch (e) { _logSilent(e, 'bootStorage-idb'); }
+if (!booted) { migrateVocabFormat(); init(); }
+try {
+if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist();
+} catch (e) {}
+storageGuard(true);
+})();
 }
 
 
@@ -9824,7 +9944,7 @@ if(e.key===' '){ e.preventDefault(); setFlipped(!flipped); }
 });
 if('speechSynthesis' in window){ window.speechSynthesis.getVoices(); window.speechSynthesis.onvoiceschanged=()=>window.speechSynthesis.getVoices(); }
 $('sort').value=localStorage.getItem('Flashy_sort')||'az';
-fillLangSelects(); updateDirBtn(); renderFrontChecklist(); renderBackChecklist(); initMultiLabel(); loadVocab().then(function(){ migrateVocabFormat(); init(); });
+fillLangSelects(); updateDirBtn(); renderFrontChecklist(); renderBackChecklist(); initMultiLabel(); bootStorage();
 
 
 
